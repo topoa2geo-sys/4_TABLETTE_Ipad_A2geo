@@ -1,4 +1,4 @@
-# Récapitulatif — Appli iPad « Tablette terrain » A2GEO (au 27/11/2026)
+# Récapitulatif — Appli iPad « Tablette terrain » A2GEO (au 27/11/2026, mis à jour le 22/12/2026)
 
 À coller au début d'une nouvelle conversation.
 
@@ -6,15 +6,15 @@
 
 | Élément | État |
 |---|---|
-| Appli en ligne | `https://topoa2geo-sys.github.io/a2geo-outils/ipad_bo_terrain.html` (dépôt GitHub `topoa2geo-sys/a2geo-outils`) |
-| Version en ligne | **v16 = « v3.0 · rév. 16 »**, testée et validée sur l'iPad le 11/11/2026 |
-| Fichier de travail | `4_TABLETTE_Ipad_A2geo\ipad_bo_terrain_v16.html` (les v11 à v15 sont les étapes précédentes, **la v12 est dépassée**) |
-| Notice | v4 du 11/11/2026 (`notice_utilisateur_Tablette_terrain_A2GEO_v4_11-11-26.pdf/.docx`), aussi publiée sous `notice_tablette_terrain_A2GEO.pdf` à côté de l'appli : bouton « ? » de l'en-tête |
+| Appli en ligne | `https://topoa2geo-sys.github.io/4_TABLETTE_Ipad_A2geo/ipad_bo_terrain.html` (dépôt GitHub **public** `topoa2geo-sys/4_TABLETTE_Ipad_A2geo`, branche `master`). Créateur de dossiers : `https://topoa2geo-sys.github.io/4_TABLETTE_Ipad_A2geo/createur_dossiers.html` |
+| Version en ligne | **« v3.0 · rév. 18 »**, vérifiée en ligne le 22/12/2026 |
+| Fichier de travail | `ipad_bo_terrain.html` (celui qui est en ligne, identique à `ipad_bo_terrain_v18.html` au 22/12/2026 ; les v11 à v17 sont les étapes précédentes) |
+| Notice | v4 du 11/11/2026, publiée sous `notice_tablette_terrain_A2GEO.pdf` à côté de l'appli (bouton « ? »). **Antérieure aux rév. 17 et 18 : à vérifier** |
 | Générateur du tableau de bornage | `2_SUITE_a2geo_API_moduleo\prototype_tableau_bornage_interactif.py` + modèle `maquette_tableau_bornage_terrain.html` (modifiés le 19/11, voir §4) |
 
-**Pour repartir : partir de la v16, pas de la v12.** La v12 n'a ni le bloc tableau de bornage, ni la sécurité « affaire chargée », ni le bouton « ? ».
+**Pour repartir : partir de `ipad_bo_terrain.html`** (rév. 18), pas d'une ancienne version.
 
-## 2. Ce que fait l'appli aujourd'hui (v16)
+## 2. Ce que fait l'appli (description rédigée à la v16)
 
 - **En-tête :** bouton « ? » (notice PDF), « v3.0 · rév. N » et date de mise à jour.
 - **Barre DÉBUT / FIN :** plage horaire de l'intervention, enregistrée dans `_DATE_REFERENCE.txt` (Drive `3-SCANS_terrain`) et dans une copie sur l'iPad. Elle est retrouvée au « Charger ».
@@ -28,9 +28,11 @@
   4. PDF : renommage automatique `_sign`, puis envoi vers `3-SCANS_terrain`.
 - **Sécurité (v14) :** aucun envoi (photos, PDF, tableau) tant qu'aucune affaire n'est réellement chargée. Le « Charger » efface l'affaire précédente dès qu'il démarre.
 
-## 3. À FAIRE — réorganisation des 2 onglets (étape 2, demandée, pas commencée)
+## 3. Réorganisation des 2 onglets (étape 2) — ouverture depuis le Drive faite en rév. 17
 
-**Le problème, relevé par Loïc :** il est illogique d'aller dans « Retour terrain » pour ouvrir le tableau qu'on remplit *pendant* le bornage.
+La description ci-dessous est la demande d'origine. Le code indique que l'ouverture directe du tableau depuis le Drive existe depuis la rév. 17 ; le reste de la liste n'a pas été recontrôlé.
+
+**Le problème d'origine :** il est illogique d'aller dans « Retour terrain » pour ouvrir le tableau qu'on remplit *pendant* le bornage.
 
 **Cible :**
 - **Onglet 1 « Préparer terrain »** :
@@ -38,7 +40,7 @@
   - garder aussi un « Choisir un fichier » de secours, pour un `_saisie.html` enregistré sur l'iPad (voir §4) ou un usage sans Drive.
 - **Onglet 2 « Retour terrain »** : ne garder **que l'envoi** du tableau signé (bloc actuel), puis photos et PDF. Retirer le bloc « Ouvrir ».
 - **Point à vérifier :** le partage multi-fichiers du bouton vert inclut le `.html` du tableau, mais `html` est absent de `MIME_PAR_EXT` (il part en `application/octet-stream`). Si iOS refuse, l'appli bascule sur le ZIP. Ajouter `html: "text/html"` si besoin, à tester sur l'iPad.
-- **Ensuite :** incrémenter « rév. 17 », mettre à jour la notice (sections 8 et 10.1), puis déployer.
+- **Ensuite :** mettre à jour la notice (sections 8 et 10.1) si elle ne décrit pas ce fonctionnement.
 
 ## 4. Fait le 19/11 — étape 1 : « le fichier est la source de vérité »
 
@@ -58,18 +60,20 @@
 
 **Tests :** 33 contrôles par simulation (jsdom), tous OK. **Pas encore testé dans un vrai Chrome ni sur l'iPad.**
 
-**Fichier de test :** `4_TABLETTE_Ipad_A2geo\nouveau_modele_tableau\Tableau-BO_2026_231_interactif.html` (affaire 2026_231, nouveau modèle). Il contient de vraies coordonnées de clients.
+**Fichier de test :** `nouveau_modele_tableau\Tableau-BO_2026_231_interactif.html`, **sur le PC seulement** : il contient des données personnelles et n'est jamais envoyé sur GitHub.
 
 ## 5. Limites et points ouverts
 
-- **Distribution aux autres postes :** la mise à jour automatique de la Suite (`publier_mise_a_jour.py`, `mj.DONNEES_AUTORISEES`) ne livre que des `.py`. Le modèle `.html` n'arrive donc pas chez Virginie, et le générateur n'y fonctionne pas. La modification est délicate, car un poste refuse un paquet contenant un type de fichier inconnu : il faut publier une version de transition.
+- **Distribution aux autres postes :** la mise à jour automatique de la Suite (`publier_mise_a_jour.py`, `mj.DONNEES_AUTORISEES`) ne livre que des `.py`. Le modèle `.html` n'arrive donc pas sur l'autre poste, et le générateur n'y fonctionne pas. La modification est délicate, car un poste refuse un paquet contenant un type de fichier inconnu : il faut publier une version de transition.
 - Les tableaux générés **avant le 19/11** (ancien modèle) n'ont pas les nouveaux boutons : il faut les régénérer.
 - **Étape 3 :** import Cogeo depuis le JSON, et éventuellement un mode hors ligne de l'appli (à tester sur iOS).
 - Le partage multi-fichiers (onglet 1) n'a pas été confirmé explicitement avec un `.html` dans le lot.
 
 ## 6. Rappels pratiques
 
-- **Déployer :** GitHub, fichier `ipad_bo_terrain.html`, crayon, remplacer, Commit. Ouvrir ensuite avec `?v=<nombre jamais utilisé>` et vérifier « rév. N ». Si besoin : Réglages › Safari › Effacer historique et données de sites.
+- **Déployer :** modifier `ipad_bo_terrain.html` dans le dossier `4_TABLETTE_Ipad_A2geo` du PC, puis commiter : l'envoi sur GitHub est automatique et la page est en ligne une à deux minutes après. Ne plus modifier le fichier directement sur GitHub ni dans `a2geo-outils`. Ouvrir ensuite avec `?v=<nombre jamais utilisé>` et vérifier « rév. N ».
+- **Dépôt public :** aucune donnée personnelle ni tableau généré ne doit être commité.
+- Éviter « Effacer historique et données de sites » sur l'iPad sans avoir d'abord envoyé les saisies sur le Drive.
 - **Toujours incrémenter « rév. N »** et n'envoyer qu'un seul fichier final par version.
 - Sur l'iPad, un `.html` touché dans Fichiers (Quick Look) n'exécute pas le JavaScript : le tableau paraît vide. Sur le Drive, on ne voit que le code. Il faut toujours passer par Safari, via l'appli.
 - Sur le PC, un double-clic dans l'explorateur fonctionne (Chrome).
