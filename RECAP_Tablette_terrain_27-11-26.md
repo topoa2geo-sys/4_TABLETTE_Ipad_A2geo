@@ -7,12 +7,12 @@
 | Élément | État |
 |---|---|
 | Appli en ligne | `https://topoa2geo-sys.github.io/4_TABLETTE_Ipad_A2geo/ipad_bo_terrain.html` (dépôt GitHub **public** `topoa2geo-sys/4_TABLETTE_Ipad_A2geo`, branche `master`). Créateur de dossiers : `https://topoa2geo-sys.github.io/4_TABLETTE_Ipad_A2geo/createur_dossiers.html` |
-| Version en ligne | **« v3.0 · rév. 18 »**, vérifiée en ligne le 22/12/2026 |
-| Fichier de travail | `ipad_bo_terrain.html` (celui qui est en ligne, identique à `ipad_bo_terrain_v18.html` au 22/12/2026 ; les v11 à v17 sont les étapes précédentes) |
+| Version en ligne | **« v3.0 · rév. 19 »** (22/12/2026) : bouton « Dossier iPad » (raccourci `A2GEO Dossier`) |
+| Fichier de travail | `ipad_bo_terrain.html` (celui qui est en ligne, identique à `ipad_bo_terrain_v19.html` ; les v11 à v18 sont les étapes précédentes) |
 | Notice | v4 du 11/11/2026, publiée sous `notice_tablette_terrain_A2GEO.pdf` à côté de l'appli (bouton « ? »). **Antérieure aux rév. 17 et 18 : à vérifier** |
 | Générateur du tableau de bornage | `2_SUITE_a2geo_API_moduleo\prototype_tableau_bornage_interactif.py` + modèle `maquette_tableau_bornage_terrain.html` (modifiés le 19/11, voir §4) |
 
-**Pour repartir : partir de `ipad_bo_terrain.html`** (rév. 18), pas d'une ancienne version.
+**Pour repartir : partir de `ipad_bo_terrain.html`** (rév. 19), pas d'une ancienne version.
 
 ## 2. Ce que fait l'appli (description rédigée à la v16)
 

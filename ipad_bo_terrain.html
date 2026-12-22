@@ -211,7 +211,7 @@
             border:2px solid rgba(255,255,255,.85);color:#fff;font-size:22px;font-weight:700;line-height:36px;
             text-align:center;text-decoration:none;">?</a>
   <div style="text-align:right;opacity:.75;font-size:11px;line-height:1.5;flex-shrink:0;">
-    <div style="font-weight:700;">v3.0 · rév. 18</div>
+    <div style="font-weight:700;">v3.0 · rév. 19</div>
     <div id="version-date">—</div>
   </div>
 </header>
@@ -257,6 +257,9 @@
       <input type="hidden" id="inp-dossier">
       <button class="btn btn-primary" onclick="chargerFichiers()" id="btn-charger">
         🔍&nbsp;Charger
+      </button>
+      <button class="btn btn-secondary" onclick="dossierIpad()" id="btn-dossier-ipad">
+        📁&nbsp;Dossier iPad
       </button>
     </div>
     <p class="info-txt">Choisir l'année (par défaut l'année en cours), puis taper les 3 chiffres du numéro &nbsp;(ex : 2026 _ 099)</p>
@@ -558,6 +561,19 @@ function majDossier() {
   const annee = document.getElementById("sel-annee").value;
   const num   = document.getElementById("inp-num").value;
   document.getElementById("inp-dossier").value = num ? annee + "_" + num : "";
+}
+
+// Dossier AAAA_NNN sur l'iPad (rév. 19) : une page web ne peut pas lire l'app Fichiers,
+// c'est le Raccourci « A2GEO Dossier » qui vérifie l'existence et propose la création.
+function dossierIpad() {
+  const num = document.getElementById("inp-dossier").value;
+  const errEl = document.getElementById("lbl-dossier-err");
+  if (!/^\d{4}_\d{3}$/.test(num)) {
+    errEl.textContent = "Saisir les 3 chiffres du numéro d'affaire.";
+    return;
+  }
+  errEl.textContent = "";
+  window.location.href = `shortcuts://run-shortcut?name=A2GEO%20Dossier&input=text&text=${encodeURIComponent(num)}`;
 }
 
 // Au démarrage : si token encore valide, passer directement à l'écran principal
