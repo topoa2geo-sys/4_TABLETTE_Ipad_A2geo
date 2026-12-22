@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>A2GEO — Tablette terrain</title>
+<style>
+  :root {
+    --bleu:   #003399;
+    --bleu2:  #0055CC;
+    --vert:   #1a7a1a;
+    --rouge:  #cc2200;
+    --orange: #cc6600;
+    --gris:   #f2f4f8;
+    --gris2:  #dde2ec;
+    --blanc:  #ffffff;
+    --text:   #1a1a2e;
+    --small:  13px;
+    --r:      12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, "Segoe UI", sans-serif; background: var(--gris);
+         color: var(--text); min-height: 100vh; }
+
+  /* ── En-tête ── */
+  header { background: var(--bleu); color: white; padding: 18px 20px 14px;
+           display: flex; align-items: center; gap: 14px; }
+  header h1 { font-size: 22px; font-weight: 700; }
+  header p  { font-size: 12px; opacity: .7; margin-top: 2px; }
+
+  /* ── Sections ── */
+  .card { background: white; border-radius: var(--r); margin: 14px; padding: 18px;
+          box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  .card h2 { font-size: 15px; font-weight: 700; color: var(--bleu); margin-bottom: 12px; }
+
+  /* ── Champ dossier ── */
+  .dossier-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  input[type=text] { flex: 1; min-width: 160px; font-size: 18px; font-weight: 700;
+                     color: var(--bleu2); border: 2px solid var(--gris2);
+                     border-radius: 8px; padding: 12px 14px;
+                     letter-spacing: 1px; outline: none; }
+  input[type=text]:focus { border-color: var(--bleu2); }
+
+  /* ── Sélecteur dossier : année + 3 chiffres ── */
+  .sel-annee, .inp-num { font-size: 18px; font-weight: 700; color: var(--bleu2);
+                         border: 2px solid var(--gris2); border-radius: 8px;
+                         padding: 12px 14px; outline: none; background: white; }
+  .sel-annee { min-width: 110px; }
+  .inp-num { width: 110px; text-align: center; letter-spacing: 3px; -webkit-appearance: none; }
+  .sel-annee:focus, .inp-num:focus { border-color: var(--bleu2); }
+  .dossier-sep { font-size: 22px; font-weight: 800; color: var(--bleu2); }
+
+  /* ── Boutons ── */
+  .btn { display: inline-flex; align-items: center; gap: 8px;
+         border: none; border-radius: 10px; padding: 14px 20px;
+         font-size: 16px; font-weight: 700; cursor: pointer;
+         transition: opacity .15s, transform .1s; -webkit-appearance: none; }
+  .btn:active { opacity: .8; transform: scale(.97); }
+  .btn-primary   { background: var(--bleu2); color: white; }
+  .btn-success   { background: var(--vert);  color: white; }
+  .btn-warning   { background: var(--orange); color: white; }
+  .btn-secondary { background: var(--gris2); color: var(--text); font-weight: 600; }
+  .btn:disabled  { opacity: .4; cursor: not-allowed; transform: none; }
+
+  /* ── Liste de fichiers ── */
+  .fichier-item { border: 1.5px solid var(--gris2); border-radius: 10px;
+                  padding: 12px 14px; margin-bottom: 8px; background: var(--gris);
+                  display: flex; align-items: center; gap: 10px; }
+  .fichier-item.selectionne { border-color: var(--bleu2); background: #eef3ff; }
+  .fichier-item .nom { flex: 1; font-size: 14px; word-break: break-all; }
+  .fichier-item .type-badge { font-size: 11px; font-weight: 700; padding: 3px 8px;
+                               border-radius: 20px; white-space: nowrap; }
+  .badge-tableau  { background: #ddeeff; color: #003399; }
+  .badge-prepa    { background: #ddffd4; color: #1a7a1a; }
+  .badge-dmpc     { background: #fff0dd; color: #cc6600; }
+  .badge-autre    { background: #eeeeee; color: #555; }
+  .fichier-item .check { width: 28px; height: 28px; border-radius: 50%;
+                          border: 2px solid var(--gris2); background: white;
+                          display: flex; align-items: center; justify-content: center;
+                          font-size: 16px; cursor: pointer; flex-shrink: 0; }
+  .fichier-item.selectionne .check { background: var(--bleu2); border-color: var(--bleu2);
+                                      color: white; }
+
+  /* ── Résultat ── */
+  .resultat-item { padding: 10px 14px; border-radius: 8px; margin-bottom: 6px;
+                   font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .res-ok  { background: #d4f4d4; color: #1a5a1a; }
+  .res-err { background: #fdd;    color: #aa1100; }
+  .res-skip{ background: #f4f4f4; color: #888; }
+
+  /* ── Auth ── */
+  #ecran-auth { text-align: center; padding: 30px 20px; }
+  #ecran-auth .logo { font-size: 48px; margin-bottom: 16px; }
+  #ecran-auth p { color: #666; font-size: 14px; margin: 8px 0 24px; line-height: 1.5; }
+
+  /* ── Spinner ── */
+  .spinner { display: inline-block; width: 22px; height: 22px;
+             border: 3px solid rgba(255,255,255,.4); border-top-color: white;
+             border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .hidden { display: none !important; }
+  .mt8 { margin-top: 8px; }
+  .mt14 { margin-top: 14px; }
+  .info-txt { font-size: 12px; color: #888; margin-top: 6px; }
+  .sep { border: none; border-top: 1px solid var(--gris2); margin: 14px 0; }
+
+  /* ── Onglets mode ── */
+  .tabs { display: flex; margin: 0 14px; gap: 6px; }
+  .tab-btn { flex: 1; padding: 12px 8px; border: none; border-radius: 10px 10px 0 0;
+             font-size: 14px; font-weight: 700; cursor: pointer; background: var(--gris2);
+             color: #666; transition: background .15s, color .15s; }
+  .tab-btn.actif { background: white; color: var(--bleu); box-shadow: 0 -2px 6px rgba(0,0,0,.08); }
+
+  /* ── Items terrain ── */
+  .terrain-item { border: 1.5px solid var(--gris2); border-radius: 10px;
+                  padding: 11px 13px; margin-bottom: 6px; background: white;
+                  display: flex; align-items: center; gap: 10px; }
+  .terrain-item.obligatoire { border-color: #99aadd; background: #f4f7ff; }
+  .terrain-item.ouvert { border-color: var(--vert); background: #f0fff4; }
+  .terrain-item .nom-terrain { flex: 1; font-size: 13px; font-weight: 600;
+                                word-break: break-all; }
+  .section-terrain { font-size: 11px; font-weight: 700; text-transform: uppercase;
+                     letter-spacing: .5px; color: #888; margin: 10px 0 4px; }
+
+  /* ── Upload terrain local ── */
+  .fichier-local-item { border: 1.5px solid var(--gris2); border-radius: 10px;
+                        padding: 12px 14px; margin-bottom: 8px; background: var(--gris);
+                        display: flex; align-items: center; gap: 10px; }
+  .fichier-local-item.modifie    { border-color: var(--vert);  background: #f0fff4; }
+  .fichier-local-item.non-modifie { opacity: .45; }
+  .upload-zone { display: block; border: 2px dashed var(--gris2); border-radius: 12px; padding: 20px 16px;
+                 text-align: center; cursor: pointer; transition: border-color .2s, background .2s;
+                 background: var(--gris); margin-bottom: 4px; }
+  .upload-zone:active { border-color: var(--bleu2); background: #eef3ff; }
+  .upload-zone { position: relative; }
+  .upload-zone input[type=file] { position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+                                  opacity: 0; cursor: pointer; margin: 0; }
+  .zip-info-box { border-radius: 10px; padding: 11px 14px;
+                  font-size: 13px; margin-bottom: 12px; line-height: 1.5; }
+
+  /* ── Onglet Photos ── */
+  .section-titre {
+    font-size:13px; font-weight:700; text-transform:uppercase;
+    letter-spacing:.6px; color:#aaa; margin:16px 0 8px;
+  }
+  .bloc-action {
+    background:var(--gris); border-radius:12px; padding:14px 16px;
+    margin-bottom:12px; border:1.5px solid var(--gris2);
+  }
+  .bloc-action h3 { font-size:14px; font-weight:700; color:var(--bleu); margin-bottom:6px; }
+  .bloc-action p  { font-size:13px; color:#555; line-height:1.5; margin-bottom:10px; }
+  .info-alerte {
+    background:#fff3cd; border-radius:10px; padding:11px 14px;
+    font-size:13px; color:#7a3e00; line-height:1.5; margin-top:10px;
+  }
+  .info-succes {
+    background:#f0fff4; border-radius:10px; padding:11px 14px;
+    font-size:13px; color:#1a7a1a; line-height:1.5; margin-top:10px;
+  }
+
+  /* ── Barre intervention DÉBUT / FIN ── */
+  /* ── Barre intervention DÉBUT / FIN ── */
+  #barre-intervention {
+    display: none;                       /* cachée tant que non authentifié */
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #fff;
+    border-bottom: 2px solid #e0e0e0;
+    padding: 10px 16px;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  #barre-intervention.visible { display: flex; }
+  #barre-intervention .lbl-dossier-barre {
+    font-size: 13px; color: #555; flex: 1; min-width: 80px;
+  }
+  .btn-debut {
+    background: #1976D2; color: #fff; border: none; border-radius: 10px;
+    padding: 12px 20px; font-size: 15px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  }
+  .btn-fin {
+    background: #E53935; color: #fff; border: none; border-radius: 10px;
+    padding: 12px 20px; font-size: 15px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  }
+  .btn-debut:disabled, .btn-fin:disabled { opacity: .45; cursor: default; }
+  #statut-intervention {
+    font-size: 12px; color: #555; flex-basis: 100%;
+    min-height: 16px; text-align: center;
+  }
+  #statut-intervention.ok  { color: #2E7D32; }
+  #statut-intervention.err { color: #C62828; }
+</style>
+</head>
+<body>
+
+<header>
+  <div style="flex:1;">
+    <h1>A2GEO — Tablette terrain</h1>
+    <p>Préparer le terrain · Retour et upload Drive</p>
+  </div>
+  <div style="text-align:right;opacity:.75;font-size:11px;line-height:1.5;flex-shrink:0;">
+    <div style="font-weight:700;">v3.0 · rév. 14</div>
+    <div id="version-date">—</div>
+  </div>
+</header>
+
+<!-- ══════════ BARRE INTERVENTION (sticky, toujours visible) ══════════ -->
+<div id="barre-intervention">
+  <span class="lbl-dossier-barre" id="lbl-dossier-barre">—</span>
+  <button class="btn-debut" id="btn-debut" onclick="enregistrerDebut()" disabled>
+    ▶ DÉBUT
+  </button>
+  <button class="btn-fin"   id="btn-fin"   onclick="enregistrerFin()"   disabled>
+    ⏹ FIN
+  </button>
+  <div id="statut-intervention"></div>
+</div>
+
+<!-- ══════════ ÉCRAN AUTH ══════════ -->
+<div id="ecran-auth" class="card">
+  <div class="logo">🔐</div>
+  <h2 style="text-align:center;font-size:18px;">Connexion requise</h2>
+  <p>Connectez-vous avec le compte Google qui a accès au Drive A2GEO<br>
+     <strong>(topoa2geo@gmail.com ou votre compte partagé)</strong></p>
+  <button class="btn btn-primary" onclick="lancerAuth()" style="width:100%;justify-content:center;font-size:18px;padding:18px;">
+    🔑&nbsp; Se connecter avec Google
+  </button>
+  <p class="info-txt" style="margin-top:14px;" id="auth-erreur"></p>
+</div>
+
+<!-- ══════════ ÉCRAN PRINCIPAL ══════════ -->
+<div id="ecran-principal" class="hidden">
+
+  <!-- Saisie dossier -->
+  <div class="card">
+    <h2>📁 Dossier affaire</h2>
+    <div class="dossier-row">
+      <select id="sel-annee" class="sel-annee" onchange="majDossier()" aria-label="Année"></select>
+      <span class="dossier-sep">_</span>
+      <input type="tel" id="inp-num" class="inp-num" placeholder="099"
+             inputmode="numeric" pattern="[0-9]*" maxlength="3"
+             autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Numéro (3 chiffres)"
+             oninput="this.value=this.value.replace(/\D/g,'').slice(0,3); majDossier();"
+             onkeydown="if(event.key==='Enter'){chargerFichiers();}">
+      <input type="hidden" id="inp-dossier">
+      <button class="btn btn-primary" onclick="chargerFichiers()" id="btn-charger">
+        🔍&nbsp;Charger
+      </button>
+    </div>
+    <p class="info-txt">Choisir l'année (par défaut l'année en cours), puis taper les 3 chiffres du numéro &nbsp;(ex : 2026 _ 099)</p>
+    <p id="lbl-dossier-err" style="color:var(--rouge);font-size:13px;margin-top:6px;"></p>
+  </div>
+
+  <!-- Onglets mode (apparaît après chargement) -->
+  <div class="tabs hidden" id="zone-tabs">
+    <button class="tab-btn actif" id="tab-terrain" onclick="basculerOnglet('terrain')">
+      🏕️ Préparer terrain
+    </button>
+    <button class="tab-btn" id="tab-photos" onclick="basculerOnglet('photos')">
+      📤 2-Retour terrain (PDF & photos)
+    </button>
+  </div>
+
+  <!-- ══ ONGLET PRÉPARER TERRAIN : télécharger les documents sur l'iPad ══ -->
+  <div class="card hidden" id="carte-terrain" style="border-radius:0 0 var(--r) var(--r);margin-top:0;">
+    <h2>🏕️ Documents à préparer pour le terrain</h2>
+
+    <!-- Liste (lecture seule) des documents de 2-prepa_BO + alerte si un obligatoire manque -->
+    <div style="background:#eef3ff;border-radius:10px;padding:14px;margin-bottom:12px;">
+      <div style="font-weight:700;color:var(--bleu);font-size:14px;margin-bottom:6px;">
+        📄 Documents du dossier 2-prepa_BO
+      </div>
+      <p class="info-txt" style="margin-bottom:10px;">Tous ces documents seront téléchargés.</p>
+      <div id="liste-terrain"></div>
+    </div>
+
+    <!-- Avertissement dossier iPad -->
+    <div style="background:#fff3cd;border:2px solid #cc6600;border-radius:10px;padding:12px 14px;margin-bottom:10px;">
+      <div style="font-weight:700;color:#7a3e00;font-size:14px;margin-bottom:4px;">⚠️ Avant de télécharger</div>
+      <div style="font-size:13px;color:#7a3e00;line-height:1.6;">
+        Le dossier <strong><span class="num-dossier-lbl" style="color:var(--orange);"></span></strong>
+        doit exister dans <em>Fichiers › Sur mon iPad › A2GEO</em>
+        (vous pouvez aussi le créer depuis la fenêtre de choix du dossier, bouton « Nouveau dossier »).
+      </div>
+    </div>
+
+    <!-- Téléchargement direct dans le dossier de l'affaire -->
+    <div style="background:#f0fff4;border-radius:10px;padding:14px;">
+      <div style="font-weight:700;color:var(--vert);font-size:14px;margin-bottom:6px;">
+        📥 Télécharger les documents avant de partir
+      </div>
+      <div class="info-txt" style="margin-bottom:10px;line-height:1.8;">
+        <ol style="margin:0 0 0 18px;font-size:12px;">
+          <li>Appuyer sur le bouton vert ci-dessous</li>
+          <li>Dans la feuille de partage iOS : <strong>Enregistrer dans Fichiers</strong></li>
+          <li>Choisir <strong>Sur mon iPad › A2GEO › <span class="num-dossier-lbl" style="color:var(--bleu2);"></span></strong> puis <strong>Enregistrer</strong></li>
+        </ol>
+        <div style="margin-top:6px;">Les documents arrivent directement dans le dossier, un par un : rien à dézipper.</div>
+      </div>
+      <button class="btn btn-success" onclick="telechargerDocuments()" id="btn-telecharger"
+              style="width:100%;justify-content:center;">
+        📥&nbsp; Télécharger les documents
+      </button>
+      <div id="dl-progress" class="hidden" style="margin-top:12px;">
+        <div style="background:var(--gris2);border-radius:8px;height:10px;overflow:hidden;">
+          <div id="dl-barre" style="background:var(--vert);height:100%;width:0%;transition:width .3s;"></div>
+        </div>
+        <p id="dl-label" style="font-size:12px;color:#666;margin-top:6px;text-align:center;"></p>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ══ ONGLET PHOTOS & PDFs ══ -->
+  <div class="card hidden" id="carte-photos" style="border-radius:0 0 var(--r) var(--r);margin-top:0;">
+    <h2>📤 2-Retour terrain (PDF & photos) → Drive</h2>
+
+    <div class="info-txt" style="margin-bottom:14px;font-size:13px;color:#555;line-height:1.6;">
+      Transfère les photos et documents scannés (PDF) créés pendant l'intervention
+      (<strong><span class="num-dossier-lbl"></span></strong>) vers Drive. Les PDF sont
+      automatiquement renommés (<code>_sign</code> / <code>_sign_a-verifier</code>) selon leur contenu.
+    </div>
+
+    <!-- ── Section TABLEAU DE BORNAGE SIGNÉ (HTML interactif verrouillé) ── -->
+    <div class="section-titre">📐 Tableau de bornage signé (interactif)</div>
+
+    <div class="bloc-action">
+      <h3>Envoyer le tableau signé → Drive <code>3-SCANS_terrain</code></h3>
+      <p>Fichier attendu, enregistré dans <strong>Fichiers › Téléchargements</strong> :<br>
+         <code>Tableau-BO_<span class="num-dossier-lbl"></span>_sign.html</code></p>
+      <label class="upload-zone" for="inp-tableau-html">
+        <input type="file" id="inp-tableau-html" accept=".html,.htm,text/html"
+               onchange="onTableauHtmlChange(this)">
+        <div style="font-size:36px;margin-bottom:8px;">📐</div>
+        <div style="font-weight:700;color:var(--bleu);font-size:15px;">Sélectionner le tableau de bornage signé</div>
+        <div style="font-size:12px;color:#888;margin-top:6px;">
+          Parcourir (dossier Téléchargements) ou glisser-déposer le fichier ici
+        </div>
+      </label>
+      <div id="info-tableau-html" class="hidden"></div>
+      <div id="upload-tableau-actions" style="margin-top:10px;">
+        <button class="btn btn-success" id="btn-upload-tableau" onclick="lancerUploadTableau()" disabled
+                style="width:100%;justify-content:center;">
+          ☁️&nbsp; Uploader le tableau → Drive (3-SCANS_terrain)
+        </button>
+      </div>
+      <p id="upload-tableau-label" style="font-size:12px;color:#666;margin-top:6px;text-align:center;"></p>
+      <div id="upload-tableau-resultats" class="hidden" style="margin-top:10px;"></div>
+    </div>
+
+    <!-- ── Section PHOTOS ── -->
+    <div class="section-titre">📷 Photos (pellicule iPad)</div>
+
+    <div class="bloc-action">
+      <h3>Étape 1 — Copier les photos vers le dossier affaire</h3>
+      <p>Le Raccourci iOS va chercher dans votre pellicule les photos prises
+         entre <strong>DÉBUT</strong> et <strong>FIN</strong> et les copie dans
+         <code>Sur mon iPad › A2GEO › <span class="num-dossier-lbl"></span></code>.</p>
+      <button class="btn btn-primary" id="btn-raccourci-photos" onclick="lancerRaccourciPhotos()" disabled>
+        📲&nbsp; Ouvrir Raccourci — Exporter photos terrain
+      </button>
+      <div id="info-raccourci-photos" class="hidden info-alerte" style="margin-top:10px;">
+        ⚠️ Raccourci iOS requis. Voir le guide d'installation ci-dessous.
+      </div>
+    </div>
+
+    <div class="bloc-action">
+      <h3>Étape 2 — Uploader les photos → Drive <code>4-photos</code></h3>
+      <p>Sélectionnez les photos copiées par le Raccourci dans le dossier affaire.</p>
+      <label class="upload-zone" for="inp-photos-locaux">
+        <input type="file" id="inp-photos-locaux" multiple
+               accept=".jpg,.jpeg,.png,.heic,.JPG,.JPEG,.PNG,.HEIC"
+               onchange="onPhotosLocauxChange(this)">
+        <div style="font-size:36px;margin-bottom:8px;">📷</div>
+        <div style="font-weight:700;color:var(--bleu);font-size:15px;">Sélectionner les photos</div>
+        <div style="font-size:12px;color:#888;margin-top:6px;">
+          Depuis <strong>A2GEO › <span class="num-dossier-lbl"></span></strong>
+        </div>
+      </label>
+      <div id="liste-photos-locaux" style="margin-top:10px;"></div>
+      <div id="upload-photos-actions" style="margin-top:10px;">
+        <button class="btn btn-success" id="btn-upload-photos" onclick="lancerUploadPhotos()" disabled
+                style="width:100%;justify-content:center;">
+          ☁️&nbsp; Uploader photos → Drive (4-photos)
+        </button>
+      </div>
+      <div id="upload-photos-progress" class="hidden" style="margin-top:14px;">
+        <div style="background:var(--gris2);border-radius:8px;height:10px;overflow:hidden;">
+          <div id="upload-photos-barre" style="background:var(--vert);height:100%;width:0%;transition:width .3s;"></div>
+        </div>
+        <p id="upload-photos-label" style="font-size:12px;color:#666;margin-top:6px;text-align:center;"></p>
+      </div>
+      <div id="upload-photos-resultats" class="hidden" style="margin-top:10px;"></div>
+    </div>
+
+    <!-- ── Section PDFs ── -->
+    <div class="section-titre">📄 PDFs (Scanner de documents)</div>
+
+    <div class="bloc-action" style="background:#f0fff4;border-color:var(--vert);">
+      <h3>💡 Méthode recommandée — scanner directement dans le bon dossier</h3>
+      <p>Ouvrir l'app <strong>Fichiers</strong> → naviguer dans
+         <code>Sur mon iPad › A2GEO › <span class="num-dossier-lbl"></span></code> →
+         appuyer sur <strong>+</strong> → <strong>Scanner des documents</strong>.
+         Le PDF est enregistré directement au bon endroit, sans étape supplémentaire.</p>
+    </div>
+
+    <div class="bloc-action">
+      <h3>Uploader les PDFs → Drive <code>3-SCANS_terrain</code></h3>
+      <p>Sélectionnez les PDFs créés pendant l'intervention dans
+         <code>Sur mon iPad › A2GEO › <span class="num-dossier-lbl"></span></code>
+         (ou directement depuis Adobe Scan/Aperçu si l'app propose cet emplacement dans le sélecteur).
+         Les fichiers créés entre <strong>DÉBUT</strong> et <strong>FIN</strong>
+         sont pré-sélectionnés.</p>
+      <label class="upload-zone" for="inp-pdfs-locaux">
+        <input type="file" id="inp-pdfs-locaux" multiple
+               accept=".pdf,.PDF"
+               onchange="onPdfsLocauxChange(this)">
+        <div style="font-size:36px;margin-bottom:8px;">📄</div>
+        <div style="font-weight:700;color:var(--bleu);font-size:15px;">Sélectionner les PDFs</div>
+        <div style="font-size:12px;color:#888;margin-top:6px;">
+          Scanner Fichiers (recommandé), ou Adobe Scan / Aperçu
+        </div>
+      </label>
+      <div id="liste-pdfs-locaux" style="margin-top:10px;"></div>
+      <div id="upload-pdfs-actions" style="margin-top:10px;">
+        <button class="btn btn-success" id="btn-upload-pdfs" onclick="lancerUploadPdfs()" disabled
+                style="width:100%;justify-content:center;">
+          ☁️&nbsp; Uploader PDFs → Drive (3-SCANS_terrain)
+        </button>
+      </div>
+      <div id="upload-pdfs-progress" class="hidden" style="margin-top:14px;">
+        <div style="background:var(--gris2);border-radius:8px;height:10px;overflow:hidden;">
+          <div id="upload-pdfs-barre" style="background:var(--vert);height:100%;width:0%;transition:width .3s;"></div>
+        </div>
+        <p id="upload-pdfs-label" style="font-size:12px;color:#666;margin-top:6px;text-align:center;"></p>
+      </div>
+      <div id="upload-pdfs-resultats" class="hidden" style="margin-top:10px;"></div>
+    </div>
+
+    <!-- ── Guide Raccourci Photos ── -->
+    <details style="margin-top:8px;">
+      <summary style="font-size:13px;color:var(--bleu);font-weight:700;cursor:pointer;padding:8px 0;">
+        ⚙️ Installer le Raccourci iOS "A2GEO Photos terrain"
+      </summary>
+      <div style="font-size:13px;color:#555;line-height:1.7;margin-top:10px;padding:0 4px;">
+        <strong>À faire une seule fois :</strong><br>
+        1. Ouvrir l'app <strong>Raccourcis</strong><br>
+        2. Créer un nouveau raccourci → <strong>Ajouter une action</strong><br>
+        3. Rechercher <code>Trouver des photos</code> → sélectionner<br>
+        4. Filtre : <strong>Date de création</strong> → <strong>est entre</strong> → variable <em>Entrée</em> (1ère valeur) et variable <em>Entrée</em> (2ème valeur)<br>
+        5. Ajouter action : <code>Enregistrer dans le dossier de fichiers</code><br>
+        6. Dossier : <code>Sur mon iPad › A2GEO</code> → sous-dossier <em>Entrée (3ème valeur)</em><br>
+        7. Renommer le raccourci exactement : <code>A2GEO Photos terrain</code><br>
+        8. <strong>Terminé</strong> ✅
+      </div>
+    </details>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     CONFIGURATION — à remplir avec votre client ID Web
+     ════════════════════════════════════════════════════ -->
+<script>
+// ─── ⚙️  CONFIGURATION ───────────────────────────────────────────────────────
+// Client ID OAuth2 "Application Web" depuis Google Cloud Console
+// (Projet A2GEO_DRIVE → APIs & Services → Identifiants → + Créer → Web)
+const CLIENT_ID = "678062926272-lj2s8ort922ot91feke3ld7plni8bobb.apps.googleusercontent.com";
+
+// Dossier racine Drive contenant les dossiers AAAA_NNN
+// Laisser vide = chercher dans tout Drive ; ou mettre l'ID du dossier parent
+const DRIVE_PARENT_ID = "";   // ex: "1AbCdEfGhIjKlMnOpQrStUvWx"
+
+// Nom du sous-dossier de destination sur Drive
+const DOSSIER_DESTINATION = "3-SCANS_terrain";
+// ─────────────────────────────────────────────────────────────────────────────
+
+const SCOPES = "https://www.googleapis.com/auth/drive";
+let tokenClient;
+let accessToken = null;
+let fichiersTerrain = [];
+let dossierAffaireId = null;
+let dossierScanId    = null;
+let affaireChargee   = "";   // n° de l'affaire dont le dossier Drive est effectivement chargé
+let ongletActif = "terrain";
+
+// ── Cache token en sessionStorage ────────────────────────────────────────────
+function _sauvegarderToken(resp) {
+  accessToken = resp.access_token;
+  const expiry = Date.now() + ((resp.expires_in || 3600) * 1000);
+  try {
+    sessionStorage.setItem("a2geo_token",  accessToken);
+    sessionStorage.setItem("a2geo_expiry", String(expiry));
+  } catch(e) {}
+}
+function _tokenValide() {
+  try {
+    const tok    = sessionStorage.getItem("a2geo_token");
+    const expiry = parseInt(sessionStorage.getItem("a2geo_expiry") || "0");
+    return !!(tok && expiry > Date.now() + 60000);
+  } catch(e) { return false; }
+}
+function _afficherEcranPrincipal() {
+  // Rendre la barre visible (boutons désactivés jusqu'au chargement du dossier)
+  document.getElementById("barre-intervention").classList.add("visible");
+  document.getElementById("ecran-auth").classList.add("hidden");
+  document.getElementById("ecran-principal").classList.remove("hidden");
+  document.getElementById("inp-num").focus();
+}
+
+// ── Sélecteur de dossier : année (année en cours → 2011, création d'A2GEO) + 3 chiffres ──
+const ANNEE_CREATION_A2GEO = 2011;
+function initSelecteurDossier() {
+  const sel = document.getElementById("sel-annee");
+  const courante = new Date().getFullYear();
+  sel.innerHTML = "";
+  for (let a = courante; a >= ANNEE_CREATION_A2GEO; a--) {
+    const o = document.createElement("option");
+    o.value = o.textContent = String(a);
+    sel.appendChild(o);
+  }
+  sel.value = String(courante);
+  majDossier();
+}
+// Recompose la valeur AAAA_NNN lue par tout le reste de l'appli (champ caché inp-dossier)
+function majDossier() {
+  const annee = document.getElementById("sel-annee").value;
+  const num   = document.getElementById("inp-num").value;
+  document.getElementById("inp-dossier").value = num ? annee + "_" + num : "";
+}
+
+// Au démarrage : si token encore valide, passer directement à l'écran principal
+window.addEventListener("load", () => {
+  initSelecteurDossier();
+  // Date MAJ = date de modification du fichier sur le serveur GitHub Pages
+  const d = new Date(document.lastModified);
+  const pad = n => String(n).padStart(2, "0");
+  document.getElementById("version-date").textContent =
+    `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+  if (_tokenValide()) {
+    accessToken = sessionStorage.getItem("a2geo_token");
+    _afficherEcranPrincipal();
+  }
+});
+
+// ── Règles de renommage ─────────────────────────────────────────────────────
+function classerFichier(nom) {
+  const n = nom.toLowerCase();
+  if (n.includes("tableau") && (n.includes("bo") || n.includes("bornage")))
+    return { type: "tableau",  badge: "badge-tableau", label: "Tableau BO" };
+  if (n.includes("prepa") && n.includes("bo"))
+    return { type: "prepa",    badge: "badge-prepa",   label: "Prépa BO" };
+  if (n.includes("dmpc") && (n.includes("pouvoir") || n.includes("pouv")))
+    return { type: "dmpc",     badge: "badge-dmpc",    label: "Pouvoir DMPC" };
+  if (n.includes("titre") || n.includes("acte"))
+    return { type: "titre",    badge: "badge-autre",   label: "Titre" };
+  return   { type: "autre",    badge: "badge-autre",   label: "Autre" };
+}
+
+function nouveauNom(nomOriginal, type) {
+  const ext = nomOriginal.lastIndexOf(".") > 0
+    ? nomOriginal.slice(nomOriginal.lastIndexOf("."))
+    : "";
+  const stem = nomOriginal.slice(0, nomOriginal.length - ext.length);
+  // Retirer un éventuel _sign déjà présent pour éviter le doublon
+  const stemPropre = stem.replace(/_sign(_a-verifier)?$/i, "");
+
+  if (type === "tableau") return stemPropre + "_sign" + ext;
+  if (type === "prepa")   return "BO_terrain_sign" + ext;
+  if (type === "dmpc")    return stemPropre + "_sign_a-verifier" + ext;
+  if (type === "titre")   return "titre_" + stemPropre + "_sign" + ext;
+  return stemPropre + "_sign" + ext;
+}
+
+// ── Auth Google Identity Services ──────────────────────────────────────────
+function lancerAuth() {
+  if (CLIENT_ID.startsWith("VOTRE_")) {
+    document.getElementById("auth-erreur").textContent =
+      "⚠️ Configurez d'abord CLIENT_ID dans le fichier HTML (voir instructions).";
+    return;
+  }
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID,
+    scope: SCOPES,
+    callback: (resp) => {
+      if (resp.error) {
+        document.getElementById("auth-erreur").textContent = "Erreur : " + resp.error;
+        return;
+      }
+      _sauvegarderToken(resp);
+      _afficherEcranPrincipal();
+    },
+  });
+  // prompt: "" = pas d'écran de consentement si déjà autorisé
+  // prompt: "select_account" seulement si on veut forcer le choix de compte
+  tokenClient.requestAccessToken({ prompt: "" });
+}
+
+// ── Helpers Drive API ────────────────────────────────────────────────────────
+async function driveGet(url) {
+  const r = await fetch(url, { headers: { Authorization: "Bearer " + accessToken } });
+  if (!r.ok) throw new Error("Drive API " + r.status + " : " + await r.text());
+  return r.json();
+}
+
+async function chercherId(nom, parentId) {
+  let q = `name='${nom}' and mimeType='application/vnd.google-apps.folder' and trashed=false`;
+  if (parentId) q += ` and '${parentId}' in parents`;
+  const url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name)`;
+  const data = await driveGet(url);
+  return data.files.length ? data.files[0].id : null;
+}
+
+async function creerDossier(nom, parentId) {
+  const meta = { name: nom, mimeType: "application/vnd.google-apps.folder",
+                 parents: parentId ? [parentId] : [] };
+  const r = await fetch("https://www.googleapis.com/drive/v3/files", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+    body: JSON.stringify(meta)
+  });
+  if (!r.ok) throw new Error("Création dossier échouée");
+  return (await r.json()).id;
+}
+
+async function copierFichier(fileId, nouveauNomFichier, destFolderId) {
+  const meta = { name: nouveauNomFichier, parents: [destFolderId] };
+  const r = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}/copy`, {
+    method: "POST",
+    headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+    body: JSON.stringify(meta)
+  });
+  if (!r.ok) throw new Error("Copie échouée : " + await r.text());
+  return r.json();
+}
+
+// ── Onglets ──────────────────────────────────────────────────────────────────
+function basculerOnglet(nom) {
+  ongletActif = nom;
+  document.getElementById("tab-terrain").classList.toggle("actif", nom === "terrain");
+  document.getElementById("tab-photos").classList.toggle("actif", nom === "photos");
+  document.getElementById("carte-terrain").classList.toggle("hidden", nom !== "terrain");
+  document.getElementById("carte-photos").classList.toggle("hidden", nom !== "photos");
+}
+
+// ── Terrain : charger fichiers de 2-prepa_BO ────────────────────────────────
+async function chargerFichiersTerrain(parentId) {
+  // Chercher le sous-dossier 2-prepa_BO
+  const prepaBOId = await chercherId("2-prepa_BO", parentId);
+  if (!prepaBOId) return [];
+  const q = `'${prepaBOId}' in parents and mimeType!='application/vnd.google-apps.folder' and trashed=false`;
+  const url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name,size)&pageSize=200`;
+  const data = await driveGet(url);
+  return data.files; // tous types de fichiers (PDF, JPG, etc.)
+}
+
+function afficherFichiersTerrain(fichiers) {
+  const liste = document.getElementById("liste-terrain");
+  liste.innerHTML = "";
+
+  // Mettre le numéro de dossier dans les libellés
+  const num = document.getElementById("inp-dossier").value.trim().toUpperCase();
+  document.querySelectorAll(".num-dossier-lbl").forEach(el => el.textContent = num);
+
+  if (!fichiers.length) {
+    liste.innerHTML = '<p style="color:#888;font-size:14px;">Aucun fichier trouvé dans 2-prepa_BO.</p>';
+    return;
+  }
+
+  // Classer par priorité : obligatoires (tableau+prepa) → DMPC → autres
+  const obligs = fichiers.filter(f => {
+    const t = classerFichier(f.name).type;
+    return t === "tableau" || t === "prepa";
+  });
+  const dmpc   = fichiers.filter(f => classerFichier(f.name).type === "dmpc");
+  const autres = fichiers.filter(f => classerFichier(f.name).type === "autre");
+
+  function ajouterSection(titre, groupe, estObligatoire) {
+    if (!groupe.length) return;
+    const sep = document.createElement("div");
+    sep.className = "section-terrain";
+    sep.textContent = titre;
+    liste.appendChild(sep);
+
+    groupe.forEach(f => {
+      const info   = classerFichier(f.name);
+      const taille = f.size ? Math.round(f.size / 1024) + " Ko" : "";
+      const item = document.createElement("div");
+      item.className = "terrain-item" + (estObligatoire ? " obligatoire" : "");
+      item.id = `terrain-item-${f.id}`;
+      item.innerHTML = `
+        <div class="nom-terrain">
+          <div>${f.name}</div>
+          <div style="font-size:11px;color:#aaa;">${taille}</div>
+        </div>
+        <span class="type-badge ${info.badge}" style="flex-shrink:0;">${info.label}</span>`;
+      liste.appendChild(item);
+    });
+  }
+
+  // ── Vérification des documents obligatoires ──────────────────────────────
+  const aTableau = obligs.some(f => classerFichier(f.name).type === "tableau");
+  const aPrepa   = obligs.some(f => classerFichier(f.name).type === "prepa");
+  const manquants = [];
+  if (!aTableau) manquants.push("⚠️ Tableau de bornage manquant");
+  if (!aPrepa)   manquants.push("⚠️ Plan prépa bornage manquant");
+
+  if (manquants.length) {
+    const alerte = document.createElement("div");
+    alerte.style.cssText = `
+      background:#fff3cd; border:2px solid #cc6600; border-radius:10px;
+      padding:12px 14px; margin-bottom:10px; font-size:14px; font-weight:700;
+      color:#7a3e00; line-height:1.7;`;
+    alerte.innerHTML = `⚠️ Document${manquants.length > 1 ? "s" : ""} obligatoire${manquants.length > 1 ? "s" : ""} introuvable${manquants.length > 1 ? "s" : ""} dans <strong>2-prepa_BO</strong> :<br>`
+      + manquants.map(m => `&nbsp;&nbsp;• ${m}`).join("<br>");
+    liste.insertBefore(alerte, liste.firstChild);
+  }
+
+  ajouterSection("✅ Obligatoires", obligs, true);
+  ajouterSection("📋 Pouvoirs DMPC", dmpc,  false);
+  ajouterSection("📎 Autres",        autres, false);
+}
+
+// ── Téléchargement direct des documents vers l'app Fichiers ──────────────────
+// Les fichiers sont envoyés tels quels (pas de ZIP) : ils arrivent directement dans le
+// dossier choisi dans la feuille de partage, sans rien à dézipper ni à déplacer.
+let fichiersPrets = [];   // fichiers déjà récupérés du Drive, gardés en mémoire pour un 2ᵉ appui
+
+const MIME_PAR_EXT = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg",
+                       png: "image/png", heic: "image/heic", txt: "text/plain" };
+function _mimeFichier(nom, typeRecu) {
+  if (typeRecu && typeRecu !== "application/octet-stream") return typeRecu;
+  const ext = (nom.split(".").pop() || "").toLowerCase();
+  return MIME_PAR_EXT[ext] || "application/octet-stream";
+}
+
+// "ok" | "annule" | "geste" (appui trop ancien pour iOS) | "indisponible" (partage multi-fichiers refusé)
+async function _partagerFichiers(files) {
+  if (!navigator.canShare || !navigator.canShare({ files })) return "indisponible";
+  try {
+    await navigator.share({ files, title: "Documents terrain" });
+    return "ok";
+  } catch (e) {
+    if (e.name === "AbortError") return "annule";
+    if (e.name === "NotAllowedError") return "geste";
+    return "indisponible";
+  }
+}
+
+// Secours : un seul fichier ZIP (partagé si possible, sinon téléchargé dans « Téléchargements »)
+async function _envoyerEnZip(files, num) {
+  const zip = new JSZip();
+  files.forEach(f => zip.file(f.name, f));
+  const contenu = await zip.generateAsync({ type: "blob", compression: "STORE" });
+  const nomZip = `terrain_${num}.zip`;
+  const zipFile = new File([contenu], nomZip, { type: "application/zip" });
+  if (navigator.canShare && navigator.canShare({ files: [zipFile] })) {
+    try { await navigator.share({ files: [zipFile], title: nomZip }); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  const url = URL.createObjectURL(contenu);
+  const a = document.createElement("a");
+  a.href = url; a.download = nomZip;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 15000);
+}
+
+async function telechargerDocuments() {
+  if (!fichiersTerrain.length) return;
+  const btn      = document.getElementById("btn-telecharger");
+  const progZone = document.getElementById("dl-progress");
+  const barre    = document.getElementById("dl-barre");
+  const label    = document.getElementById("dl-label");
+  const num      = document.getElementById("inp-dossier").value.trim().toUpperCase();
+
+  btn.disabled = true;
+  progZone.classList.remove("hidden");
+
+  try {
+    // 1) Récupérer les fichiers du Drive (une seule fois : un 2ᵉ appui réutilise la mémoire)
+    if (fichiersPrets.length !== fichiersTerrain.length) {
+      btn.innerHTML = '<span class="spinner"></span>&nbsp;Téléchargement…';
+      fichiersPrets = [];
+      const total = fichiersTerrain.length;
+      for (let i = 0; i < total; i++) {
+        const f = fichiersTerrain[i];
+        label.textContent = `Téléchargement ${i + 1}/${total} — ${f.name}`;
+        barre.style.width = Math.round((i / total) * 100) + "%";
+        const r = await fetch(
+          `https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`,
+          { headers: { Authorization: "Bearer " + accessToken } }
+        );
+        if (!r.ok) throw new Error(`Erreur ${r.status} pour ${f.name}`);
+        const blob = await r.blob();
+        fichiersPrets.push(new File([blob], f.name, { type: _mimeFichier(f.name, blob.type) }));
+        const item = document.getElementById(`terrain-item-${f.id}`);
+        if (item) item.classList.add("ouvert");
+      }
+      barre.style.width = "100%";
+    }
+
+    // 2) Ouvrir la feuille de partage iOS avec tous les fichiers
+    const nb = fichiersPrets.length;
+    const res = await _partagerFichiers(fichiersPrets);
+
+    if (res === "ok") {
+      label.textContent = `✅ ${nb} document(s) envoyé(s) vers Fichiers`;
+      btn.innerHTML = "✅&nbsp; Documents enregistrés";
+    } else if (res === "annule") {
+      label.textContent = `${nb} document(s) prêts — appuyez de nouveau pour les enregistrer`;
+      btn.innerHTML = `📂&nbsp; Enregistrer dans Fichiers (${nb})`;
+    } else if (res === "geste") {
+      label.textContent = `✅ ${nb} document(s) téléchargés — appuyez sur le bouton pour les enregistrer dans Fichiers`;
+      btn.innerHTML = `📂&nbsp; Enregistrer dans Fichiers (${nb})`;
+    } else {
+      label.textContent = "Envoi direct impossible : un fichier ZIP est proposé à la place (à dézipper dans Fichiers).";
+      await _envoyerEnZip(fichiersPrets, num);
+      btn.innerHTML = "✅&nbsp; ZIP envoyé";
+    }
+    btn.disabled = false;
+
+  } catch(e) {
+    label.textContent = "❌ Erreur : " + e.message;
+    btn.disabled = false;
+    btn.innerHTML = "📥&nbsp; Télécharger les documents";
+  }
+}
+
+// ── Charger la liste des fichiers ────────────────────────────────────────────
+async function chargerFichiers() {
+  const num = document.getElementById("inp-dossier").value.trim().toUpperCase();
+  const errEl = document.getElementById("lbl-dossier-err");
+  if (!/^\d{4}_\d{3}$/.test(num)) {
+    errEl.textContent = "⚠️ Format invalide — ex : 2026_099"; return;
+  }
+  errEl.textContent = "";
+  // Dès qu'un chargement démarre, l'ancienne affaire n'est plus valable : si celui-ci échoue,
+  // aucun envoi (photos, PDF, tableau) ne doit pouvoir partir vers un dossier d'une autre affaire.
+  affaireChargee = "";
+  dossierAffaireId = null; dossierScanId = null;
+  document.getElementById("zone-tabs").classList.add("hidden");
+  _resetTableauHtml();
+  _resetBoutonTelechargement();
+  const btn = document.getElementById("btn-charger");
+  btn.innerHTML = '<span class="spinner" style="border-top-color:white;border-color:rgba(0,0,0,.2)"></span>';
+  btn.disabled = true;
+
+  try {
+    dossierAffaireId = await chercherId(num, DRIVE_PARENT_ID || null);
+    if (!dossierAffaireId) {
+      errEl.textContent = `⚠️ Dossier "${num}" introuvable sur Drive.`; return;
+    }
+
+    // Nouvelle affaire chargée : ne pas garder l'état de la précédente
+    dossierScanId = null;
+    _contenuRef = "";
+    affaireChargee = num;
+
+    fichiersTerrain = await chargerFichiersTerrain(dossierAffaireId);
+    // Activer la barre DÉBUT/FIN
+    _activerBarreIntervention(num);
+    // Retrouver la plage DÉBUT/FIN déjà enregistrée (iPad et/ou Drive)
+    await _restaurerPlage(num);
+
+    // Afficher onglets + contenu
+    document.getElementById("zone-tabs").classList.remove("hidden");
+    afficherFichiersTerrain(fichiersTerrain);
+    basculerOnglet(fichiersTerrain.length ? "terrain" : "photos");
+
+  } catch(e) {
+    errEl.textContent = "Erreur : " + e.message;
+  } finally {
+    btn.innerHTML = "🔍&nbsp;Charger"; btn.disabled = false;
+  }
+}
+
+
+function ajouterResultat(container, cls, icon, nom, detail) {
+  const d = document.createElement("div");
+  d.className = "resultat-item " + cls;
+  d.innerHTML = `<span style="font-size:18px;">${icon}</span>
+    <div><div style="font-weight:600;font-size:13px;">${nom}</div>
+    <div style="font-size:12px;opacity:.8;">${detail}</div></div>`;
+  container.appendChild(d);
+}
+
+function reinitialiser() {
+  _desactiverBarreIntervention();
+  document.getElementById("inp-num").value = "";
+  majDossier();
+  document.getElementById("zone-tabs").classList.add("hidden");
+  document.getElementById("carte-terrain").classList.add("hidden");
+  document.getElementById("carte-resultats").classList.add("hidden");
+  document.getElementById("lbl-dossier-err").textContent = "";
+  fichiersTerrain = []; fichiersPrets = [];
+  dossierAffaireId = null; dossierScanId = null;
+  ongletActif = "terrain";
+  _resetBoutonTelechargement();
+  document.getElementById("inp-num").focus();
+}
+
+function _resetBoutonTelechargement() {
+  fichiersPrets = [];
+  const btn = document.getElementById("btn-telecharger");
+  if (!btn) return;
+  btn.disabled = false;
+  btn.innerHTML = "📥&nbsp; Télécharger les documents";
+  btn.style.background = "";
+  document.getElementById("dl-progress").classList.add("hidden");
+  document.getElementById("dl-barre").style.width = "0%";
+  document.getElementById("dl-label").textContent = "";
+}
+
+// Parse une date ISO "yyyy-MM-ddTHH:MM:SS" → timestamp ms
+function _parseDate(str) {
+  try {
+    const t = new Date(str).getTime();
+    return isNaN(t) ? 0 : t;
+  } catch { return 0; }
+}
+
+async function uploaderFichierDrive(file, nomCible, folderId) {
+  const buf      = await file.arrayBuffer();
+  const metadata = { name: nomCible, parents: [folderId] };
+  const form     = new FormData();
+  form.append("metadata", new Blob([JSON.stringify(metadata)], { type: "application/json" }));
+  form.append("file",     new Blob([buf], { type: file.type || "application/octet-stream" }), nomCible);
+
+  const r = await fetch(
+    "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name",
+    { method: "POST", headers: { Authorization: "Bearer " + accessToken }, body: form }
+  );
+  if (!r.ok) throw new Error("HTTP " + r.status + " : " + await r.text());
+  return r.json();
+}
+
+// ── Upload avec détection de doublon (par NOM, pas par date — la date d'upload
+// n'est pas fiable pour savoir si un fichier existe déjà) et confirmation d'écrasement ──
+// Fenêtre de confirmation "maison" (au lieu de confirm() natif) : évite la
+// protection anti-spam de Safari iOS qui casse les confirm() répétés en boucle.
+function confirmerEcrasement(nomFichier) {
+  return new Promise(resolve => {
+    const overlay = document.createElement("div");
+    overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;display:flex;align-items:center;justify-content:center;padding:20px;";
+    overlay.innerHTML = `
+      <div style="background:white;border-radius:14px;padding:20px;max-width:340px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3);">
+        <div style="font-weight:700;font-size:16px;color:var(--text);margin-bottom:10px;">⚠️ Fichier déjà existant</div>
+        <div style="font-size:14px;color:#555;line-height:1.5;margin-bottom:18px;word-break:break-all;">
+          Le fichier <strong>"${nomFichier}"</strong> existe déjà sur le Drive.<br>Voulez-vous l'écraser ?
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button id="btn-conf-non" class="btn btn-secondary" style="flex:1;justify-content:center;">Ignorer</button>
+          <button id="btn-conf-oui" class="btn btn-warning" style="flex:1;justify-content:center;">Écraser</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+    overlay.querySelector("#btn-conf-oui").onclick = () => { overlay.remove(); resolve(true); };
+    overlay.querySelector("#btn-conf-non").onclick = () => { overlay.remove(); resolve(false); };
+  });
+}
+
+async function uploaderAvecConfirmation(file, nomCible, folderId) {
+  const q = `'${folderId}' in parents and name='${nomCible.replace(/'/g, "\\'")}' and trashed=false`;
+  const url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name)`;
+  const data = await driveGet(url);
+  const existing = data.files && data.files[0];
+
+  if (!existing) {
+    await uploaderFichierDrive(file, nomCible, folderId);
+    return "ok";
+  }
+
+  const ecraser = await confirmerEcrasement(nomCible);
+  if (!ecraser) return "skip";
+
+  const buf = await file.arrayBuffer();
+  const r = await fetch(
+    `https://www.googleapis.com/upload/drive/v3/files/${existing.id}?uploadType=media`,
+    { method: "PATCH", headers: { Authorization: "Bearer " + accessToken, "Content-Type": file.type || "application/octet-stream" }, body: buf }
+  );
+  if (!r.ok) throw new Error("Écrasement échoué : " + r.status);
+  return "ok";
+}
+
+</script>
+
+<!-- Google Identity Services -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<!-- JSZip — création du ZIP côté navigateur -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════════════
+// BARRE INTERVENTION — DÉBUT / FIN
+// ══════════════════════════════════════════════════════════════════════════════
+
+const NOM_FICHIER_REF = "_DATE_REFERENCE.txt";
+
+// Formate la date courante en ISO 8601 "yyyy-MM-ddTHH:MM:SS" — format non ambigu,
+// reconnu de façon fiable comme une vraie date par Raccourcis iOS (contrairement à jj/mm/aaaa).
+function _dateHeure() {
+  const d = new Date();
+  const pad = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T` +
+         `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+// Active les boutons DÉBUT/FIN et affiche le n° dossier
+function _activerBarreIntervention(numDossier) {
+  document.getElementById("lbl-dossier-barre").textContent = numDossier;
+  document.getElementById("btn-debut").disabled = false;
+  document.getElementById("btn-fin").disabled   = false;
+  document.getElementById("statut-intervention").textContent = "";
+  document.getElementById("statut-intervention").className  = "";
+  // Activer bouton Raccourci photos
+  const btnRP = document.getElementById("btn-raccourci-photos");
+  if (btnRP) btnRP.disabled = false;
+  // Mettre à jour les labels de dossier dans l'onglet Photos
+  document.querySelectorAll(".num-dossier-lbl").forEach(el => el.textContent = numDossier);
+}
+
+function _desactiverBarreIntervention() {
+  document.getElementById("lbl-dossier-barre").textContent  = "—";
+  document.getElementById("btn-debut").disabled = true;
+  document.getElementById("btn-fin").disabled   = true;
+  document.getElementById("statut-intervention").textContent = "";
+}
+
+function _setStatutBarre(msg, type) {
+  const el = document.getElementById("statut-intervention");
+  el.textContent = msg;
+  el.className   = type || "";
+}
+
+// Récupère ou crée le dossier 3-SCANS_terrain, retourne son id
+async function _obtenirDossierScans() {
+  if (dossierScanId) return dossierScanId;
+  const found = await chercherId(DOSSIER_DESTINATION, dossierAffaireId);
+  dossierScanId = found || await creerDossier(DOSSIER_DESTINATION, dossierAffaireId);
+  return dossierScanId;
+}
+
+// Uploade ou met à jour _DATE_REFERENCE.txt dans 3-SCANS_terrain
+async function _uploaderFichierRef(contenu) {
+  const scanId = await _obtenirDossierScans();
+
+  // Chercher si le fichier existe déjà
+  const q = `'${scanId}' in parents and name='${NOM_FICHIER_REF}' and trashed=false`;
+  const url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name)`;
+  const data = await driveGet(url);
+  const existing = data.files && data.files[0];
+
+  const blob = new Blob([contenu], { type: "text/plain;charset=utf-8" });
+
+  if (existing) {
+    // Mettre à jour le fichier existant (PATCH)
+    const r = await fetch(
+      `https://www.googleapis.com/upload/drive/v3/files/${existing.id}?uploadType=media`,
+      {
+        method: "PATCH",
+        headers: {
+          Authorization: "Bearer " + accessToken,
+          "Content-Type": "text/plain"
+        },
+        body: blob
+      }
+    );
+    if (!r.ok) throw new Error("Mise à jour fichier ref échouée : " + r.status);
+  } else {
+    // Créer le fichier
+    await uploaderFichierDrive(
+      new File([blob], NOM_FICHIER_REF, { type: "text/plain" }),
+      NOM_FICHIER_REF,
+      scanId
+    );
+  }
+}
+
+// Contenu actuel du fichier ref (lu depuis Drive ou depuis la variable locale)
+let _contenuRef = "";
+
+async function _lireContenuRef() {
+  try {
+    const scanId = await _obtenirDossierScans();
+    const q = `'${scanId}' in parents and name='${NOM_FICHIER_REF}' and trashed=false`;
+    const url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name)`;
+    const data = await driveGet(url);
+    const existing = data.files && data.files[0];
+    if (!existing) return "";
+    const r = await fetch(
+      `https://www.googleapis.com/drive/v3/files/${existing.id}?alt=media`,
+      { headers: { Authorization: "Bearer " + accessToken } }
+    );
+    return r.ok ? await r.text() : "";
+  } catch { return ""; }
+}
+
+// ── Plage DÉBUT/FIN : copie locale (iPad) en plus du Drive ─────────────────────
+// Survit à un rechargement de la page et reste disponible sans connexion.
+const CLE_REF_LOCALE = "a2geo_ref_";
+function _numDossierCourant() {
+  return document.getElementById("inp-dossier").value.trim().toUpperCase();
+}
+function _sauverRefLocale(contenu) {
+  const num = _numDossierCourant();
+  if (!num) return;
+  try { localStorage.setItem(CLE_REF_LOCALE + num, contenu); } catch(e) {}
+}
+function _lireRefLocale(num) {
+  try { return localStorage.getItem(CLE_REF_LOCALE + num) || ""; } catch(e) { return ""; }
+}
+function _extrairePlage(contenu) {
+  let debut = "", fin = "";
+  for (const l of (contenu || "").split("\n")) {
+    if (l.startsWith("DEBUT:")) debut = l.replace("DEBUT:", "").trim();
+    if (l.startsWith("FIN:"))   fin   = l.replace("FIN:", "").trim();
+  }
+  return { debut, fin };
+}
+// Entre la copie iPad et celle du Drive, garde la plus récente (début le plus tardif ; à égalité, celle qui a une fin)
+function _choisirRef(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  const pa = _extrairePlage(a), pb = _extrairePlage(b);
+  const ta = _parseDate(pa.debut), tb = _parseDate(pb.debut);
+  if (ta !== tb) return ta > tb ? a : b;
+  return (pb.fin && !pa.fin) ? b : a;
+}
+async function _restaurerPlage(num) {
+  const locale = _lireRefLocale(num);
+  let drive = "";
+  try {
+    const scanId = await chercherId(DOSSIER_DESTINATION, dossierAffaireId);
+    if (scanId) { dossierScanId = scanId; drive = await _lireContenuRef(); }
+  } catch(e) {}
+  _contenuRef = _choisirRef(locale, drive);
+  if (!_contenuRef) return;
+  _sauverRefLocale(_contenuRef);
+  // Plage notée hors connexion (iPad plus à jour que le Drive) : la renvoyer au Drive maintenant
+  if (_contenuRef !== drive) { try { await _uploaderFichierRef(_contenuRef); } catch(e) {} }
+  const { debut, fin } = _extrairePlage(_contenuRef);
+  _setStatutBarre(`📌 Plage retrouvée : ${debut.replace("T", " ")} → ${fin ? fin.replace("T", " ") : "en cours"}`, "ok");
+}
+
+// ── Bouton DÉBUT ──────────────────────────────────────────────────────────────
+async function enregistrerDebut() {
+  const btn = document.getElementById("btn-debut");
+  btn.disabled = true;
+  _setStatutBarre("⏳ Enregistrement du début…");
+  try {
+    const dh = _dateHeure();
+    _contenuRef = `DEBUT: ${dh}
+`;
+    _sauverRefLocale(_contenuRef);
+    await _uploaderFichierRef(_contenuRef);
+    _setStatutBarre(`▶ Début : ${dh}`, "ok");
+    // Laisser FIN actif, désactiver DÉBUT pour éviter double-clic
+    document.getElementById("btn-fin").disabled = false;
+  } catch(e) {
+    btn.disabled = false;
+    _setStatutBarre("⚠️ Début noté sur l'iPad mais non envoyé au Drive : " + e.message, "err");
+  }
+}
+
+// ── Bouton FIN ────────────────────────────────────────────────────────────────
+async function enregistrerFin() {
+  const btn = document.getElementById("btn-fin");
+  btn.disabled = true;
+  _setStatutBarre("⏳ Enregistrement de la fin…");
+  try {
+    const dh = _dateHeure();
+    // Lire le contenu actuel pour ajouter la fin (sans écraser le début)
+    if (!_contenuRef) {
+      _contenuRef = _choisirRef(_lireRefLocale(_numDossierCourant()), await _lireContenuRef());
+    }
+    // Retirer une éventuelle ligne FIN précédente
+    _contenuRef = _contenuRef.replace(/^FIN:.*\n?/m, "");
+    _contenuRef = _contenuRef.trimEnd() + `\nFIN: ${dh}\n`;
+    _sauverRefLocale(_contenuRef);
+    await _uploaderFichierRef(_contenuRef);
+    _setStatutBarre(`⏹ Fin : ${dh}`, "ok");
+    document.getElementById("btn-debut").disabled = false;
+  } catch(e) {
+    btn.disabled = false;
+    _setStatutBarre("⚠️ Fin notée sur l'iPad mais non envoyée au Drive : " + e.message, "err");
+  }
+}
+
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════════════
+// ONGLET PHOTOS & PDFs
+// ══════════════════════════════════════════════════════════════════════════════
+
+const DOSSIER_PHOTOS  = "4-photos";
+let fichiersPhotos = [];
+let fichiersPdfs   = [];
+
+// ── Raccourci iOS Photos ──────────────────────────────────────────────────────
+function lancerRaccourciPhotos() {
+  const num = document.getElementById("inp-dossier").value.trim().toUpperCase();
+  if (!num) return;
+
+  // Lire les dates depuis _contenuRef
+  let debut = "", fin = "";
+  if (_contenuRef) {
+    for (const l of _contenuRef.split("\n")) {
+      if (l.startsWith("DEBUT:")) debut = l.replace("DEBUT:", "").trim();
+      if (l.startsWith("FIN:"))   fin   = l.replace("FIN:", "").trim();
+    }
+  }
+  if (!debut) {
+    alert("⚠️ Aucun DÉBUT enregistré pour cette affaire. Appuyez sur DÉBUT pour définir la plage de dates.");
+    return;
+  }
+
+  // Passer début, fin et numéro dossier au Raccourci via l'URL shortcut
+  // Le Raccourci reçoit un texte "DEBUT|FIN|DOSSIER"
+  const param = encodeURIComponent(`${debut}|${fin || _dateHeure()}|${num}`);
+  window.location.href = `shortcuts://run-shortcut?name=A2GEO%20Photos%20terrain&input=text&text=${param}`;
+
+  // Message après retour
+  setTimeout(() => {
+    const el = document.getElementById("info-raccourci-photos");
+    if (el) {
+      el.className = "info-succes";
+      el.classList.remove("hidden");
+      el.innerHTML = "✅ Raccourci lancé. Revenez ici après que les photos aient été copiées dans le dossier affaire, puis sélectionnez-les ci-dessous.";
+    }
+  }, 2000);
+}
+
+// ── Sélection photos locales ──────────────────────────────────────────────────
+async function onPhotosLocauxChange(input) {
+  const files = Array.from(input.files).filter(f =>
+    /\.(jpg|jpeg|png|heic)$/i.test(f.name)
+  );
+  if (!files.length) return;
+
+  // Filtrer par plage DÉBUT/FIN si disponible
+  let tsDebut = 0, tsFin = 0;
+  if (_contenuRef) {
+    for (const l of _contenuRef.split("\n")) {
+      if (l.startsWith("DEBUT:")) tsDebut = _parseDate(l.replace("DEBUT:", "").trim());
+      if (l.startsWith("FIN:"))   tsFin   = _parseDate(l.replace("FIN:", "").trim());
+    }
+  }
+  const limite = tsFin > 0 ? tsFin + 60000 : Date.now();
+
+  let selectionnes, autres;
+  if (tsDebut > 0) {
+    selectionnes = files.filter(f => {
+      const lm = f.lastModified || 0;
+      return lm >= tsDebut && lm <= limite;
+    });
+    // Si iOS ne donne pas de dates fiables → tout sélectionner
+    if (selectionnes.length === 0) selectionnes = files;
+    autres = files.filter(f => !selectionnes.includes(f));
+  } else {
+    selectionnes = files;
+    autres = [];
+  }
+
+  fichiersPhotos = [...selectionnes];
+  _afficherListeFichiers("liste-photos-locaux", selectionnes, autres,
+    "upload-photos-actions", "photo");
+}
+
+// ── Upload photos → Drive 4-photos ───────────────────────────────────────────
+async function lancerUploadPhotos() {
+  if (!fichiersPhotos.length) return;
+  const btn      = document.getElementById("btn-upload-photos");
+  const progress = document.getElementById("upload-photos-progress");
+  const barre    = document.getElementById("upload-photos-barre");
+  const label    = document.getElementById("upload-photos-label");
+  const resultats = document.getElementById("upload-photos-resultats");
+
+  if (!affaireChargee || !dossierAffaireId) {
+    resultats.innerHTML = `<div class="info-alerte">⚠️ Chargez d'abord l'affaire (bouton 🔍 Charger en haut de la page).</div>`;
+    resultats.classList.remove("hidden");
+    return;
+  }
+
+  btn.disabled = true;
+  progress.classList.remove("hidden");
+  resultats.innerHTML = "";
+
+  try {
+    // Créer/trouver 4-photos
+    const found = await chercherId(DOSSIER_PHOTOS, dossierAffaireId);
+    const photosFolderId = found || await creerDossier(DOSSIER_PHOTOS, dossierAffaireId);
+
+    let ok = 0, err = 0, skip = 0;
+    for (let i = 0; i < fichiersPhotos.length; i++) {
+      const f = fichiersPhotos[i];
+      label.textContent = `${i+1}/${fichiersPhotos.length} — ${f.name}`;
+      barre.style.width = `${Math.round((i+1)/fichiersPhotos.length*100)}%`;
+      try {
+        const res = await uploaderAvecConfirmation(f, f.name, photosFolderId);
+        if (res === "skip") skip++; else ok++;
+      } catch(e) { err++; }
+    }
+
+    label.textContent = `✅ ${ok} photo(s) uploadée(s)`;
+    resultats.innerHTML = `
+      <div class="info-succes">
+        ✅ ${ok} photo(s) uploadée(s) dans <strong>${DOSSIER_PHOTOS}</strong>
+        ${skip ? `<br>⏭️ ${skip} ignorée(s) (déjà existante(s) sur le Drive, non écrasée(s))` : ""}
+        ${err ? `<br>⚠️ ${err} erreur(s)` : ""}
+      </div>
+      <div style="margin-top:10px;padding:12px 14px;border-radius:8px;background:#FDE8E8;border:1px solid #f5c6c6;display:flex;align-items:flex-start;gap:10px;">
+        <span style="font-size:20px;line-height:1.2;">🗑️</span>
+        <div>
+          <div style="font-weight:700;font-size:14px;color:#7B1B1B;margin-bottom:4px;">Upload terminé — pensez à supprimer les photos de l'iPad</div>
+          <div style="font-size:13px;color:#555;">iOS ne permet pas la suppression automatique. Ouvrez l'app <strong>Photos</strong>, sélectionnez les photos du terrain (entre <strong>${_plageTexte()}</strong>), puis Supprimer.</div>
+          <div style="font-size:12px;color:#888;margin-top:4px;">💡 Pensez à vider la corbeille de l'iPad (Photos › Récemment supprimés, et Fichiers › Récemment supprimés) régulièrement, une fois par semaine, pour libérer de l'espace.</div>
+        </div>
+      </div>`;
+    resultats.classList.remove("hidden");
+
+  } catch(e) {
+    label.textContent = "❌ Erreur : " + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ── Sélection PDFs locaux ─────────────────────────────────────────────────────
+async function onPdfsLocauxChange(input) {
+  const files = Array.from(input.files).filter(f => /\.pdf$/i.test(f.name));
+  if (!files.length) return;
+
+  let tsDebut = 0, tsFin = 0;
+  if (_contenuRef) {
+    for (const l of _contenuRef.split("\n")) {
+      if (l.startsWith("DEBUT:")) tsDebut = _parseDate(l.replace("DEBUT:", "").trim());
+      if (l.startsWith("FIN:"))   tsFin   = _parseDate(l.replace("FIN:", "").trim());
+    }
+  }
+  const limite = tsFin > 0 ? tsFin + 60000 : Date.now();
+
+  let selectionnes, autres;
+  if (tsDebut > 0) {
+    selectionnes = files.filter(f => {
+      const lm = f.lastModified || 0;
+      return lm >= tsDebut && lm <= limite;
+    });
+    if (selectionnes.length === 0) selectionnes = files; // fallback tout sélectionner
+    autres = files.filter(f => !selectionnes.includes(f));
+  } else {
+    selectionnes = files;
+    autres = [];
+  }
+
+  fichiersPdfs = [...selectionnes];
+  _afficherListeFichiers("liste-pdfs-locaux", selectionnes, autres,
+    "upload-pdfs-actions", "pdf");
+}
+
+// ── Upload PDFs → Drive 3-SCANS_terrain ──────────────────────────────────────
+async function lancerUploadPdfs() {
+  if (!fichiersPdfs.length) return;
+  const btn      = document.getElementById("btn-upload-pdfs");
+  const progress = document.getElementById("upload-pdfs-progress");
+  const barre    = document.getElementById("upload-pdfs-barre");
+  const label    = document.getElementById("upload-pdfs-label");
+  const resultats = document.getElementById("upload-pdfs-resultats");
+
+  if (!affaireChargee || !dossierAffaireId) {
+    resultats.innerHTML = `<div class="info-alerte">⚠️ Chargez d'abord l'affaire (bouton 🔍 Charger en haut de la page).</div>`;
+    resultats.classList.remove("hidden");
+    return;
+  }
+
+  btn.disabled = true;
+  progress.classList.remove("hidden");
+  resultats.innerHTML = "";
+
+  try {
+    const scanId = await _obtenirDossierScans();
+    let ok = 0, err = 0, skip = 0;
+    for (let i = 0; i < fichiersPdfs.length; i++) {
+      const f       = fichiersPdfs[i];
+      const info    = classerFichier(f.name);
+      const nomCible = nouveauNom(f.name, info.type);
+      label.textContent = `${i+1}/${fichiersPdfs.length} — ${nomCible}`;
+      barre.style.width = `${Math.round((i+1)/fichiersPdfs.length*100)}%`;
+      try {
+        const res = await uploaderAvecConfirmation(f, nomCible, scanId);
+        if (res === "skip") skip++; else ok++;
+      } catch(e) { err++; }
+    }
+
+    label.textContent = `✅ ${ok} PDF(s) uploadé(s)`;
+    resultats.innerHTML = `
+      <div class="info-succes">
+        ✅ ${ok} PDF(s) uploadé(s) dans <strong>${DOSSIER_DESTINATION}</strong>
+        ${skip ? `<br>⏭️ ${skip} ignoré(s) (déjà existant(s) sur le Drive, non écrasé(s))` : ""}
+        ${err ? `<br>⚠️ ${err} erreur(s)` : ""}
+      </div>
+      <div style="margin-top:10px;padding:12px 14px;border-radius:8px;background:#FDE8E8;border:1px solid #f5c6c6;display:flex;align-items:flex-start;gap:10px;">
+        <span style="font-size:20px;line-height:1.2;">🗑️</span>
+        <div>
+          <div style="font-weight:700;font-size:14px;color:#7B1B1B;margin-bottom:4px;">Upload terminé — pensez à supprimer les PDF de l'iPad</div>
+          <div style="font-size:13px;color:#555;">Ouvrez l'app <strong>Fichiers</strong> → <em>Sur mon iPad › A2GEO › <span class="num-dossier-lbl"></span></em> → appui long sur les PDF → Supprimer.</div>
+          <div style="font-size:12px;color:#888;margin-top:4px;">💡 Pensez à vider la corbeille de l'iPad (Fichiers › Récemment supprimés) et celle de Google Drive régulièrement, une fois par semaine.</div>
+        </div>
+      </div>`;
+    resultats.classList.remove("hidden");
+
+  } catch(e) {
+    label.textContent = "❌ Erreur : " + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ── Tableau de bornage signé (HTML interactif verrouillé) → Drive 3-SCANS_terrain ──
+// Une page web ne peut pas parcourir « Téléchargements » : l'utilisateur choisit (ou glisse) le
+// fichier, et l'appli vérifie par son NOM qu'il s'agit bien du tableau signé de l'affaire chargée.
+let fichierTableau = null;
+
+function _echapper(t) {
+  return String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+function _nomTableauAttendu(num) { return `Tableau-BO_${num}_sign.html`; }
+
+// Tolère la casse (Sign/sign) et le suffixe ajouté par iOS en cas de doublon (« … sign 2.html », « …(1).html »)
+function _verifierNomTableau(nom, num) {
+  const n = nom.toLowerCase();
+  if (!/\.html?$/.test(n)) return { ok: false, raison: "ce n'est pas un fichier .html" };
+  const m = n.match(/^tableau-bo_(\d{4}_\d{3})_sign(?:[ \-_(][^.]*)?\.html?$/);
+  if (!m) return { ok: false, raison: "ce n'est pas un tableau de bornage signé (nom attendu : Tableau-BO_AAAA_NNN_sign.html)" };
+  if (m[1] !== num.toLowerCase()) return { ok: false, raison: `c'est le tableau de l'affaire ${m[1].toUpperCase()}, pas celui de ${num}` };
+  return { ok: true };
+}
+
+function onTableauHtmlChange(input) {
+  const f    = input.files && input.files[0];
+  const info = document.getElementById("info-tableau-html");
+  const btn  = document.getElementById("btn-upload-tableau");
+  fichierTableau = null;
+  btn.disabled = true;
+  document.getElementById("upload-tableau-resultats").classList.add("hidden");
+  document.getElementById("upload-tableau-label").textContent = "";
+  if (!f) { info.className = "hidden"; return; }
+
+  if (!affaireChargee) {
+    info.className = "info-alerte";
+    info.innerHTML = "⚠️ Chargez d'abord l'affaire (bouton 🔍 Charger en haut de la page).";
+    return;
+  }
+  const v = _verifierNomTableau(f.name, affaireChargee);
+  if (!v.ok) {
+    info.className = "info-alerte";
+    info.innerHTML = `⚠️ <strong>${_echapper(f.name)}</strong> : ${_echapper(v.raison)}.<br>
+      Choisissez <strong>${_nomTableauAttendu(affaireChargee)}</strong> dans Fichiers › Téléchargements.`;
+    return;
+  }
+  fichierTableau = f;
+  info.className = "info-succes";
+  info.innerHTML = `✅ <strong>${_echapper(f.name)}</strong> (${Math.round(f.size / 1024)} Ko) : c'est bien le tableau de l'affaire
+    <strong>${affaireChargee}</strong>. Il sera envoyé sous le nom <strong>${_nomTableauAttendu(affaireChargee)}</strong>.`;
+  btn.disabled = false;
+}
+
+async function lancerUploadTableau() {
+  const btn   = document.getElementById("btn-upload-tableau");
+  const label = document.getElementById("upload-tableau-label");
+  const res   = document.getElementById("upload-tableau-resultats");
+  if (!affaireChargee || !dossierAffaireId) { label.textContent = "⚠️ Chargez d'abord l'affaire."; return; }
+  if (!fichierTableau) return;
+  const nomCible = _nomTableauAttendu(affaireChargee);
+
+  btn.disabled = true;
+  res.innerHTML = "";
+  label.textContent = "Envoi en cours…";
+  try {
+    const scanId = await _obtenirDossierScans();
+    const r = await uploaderAvecConfirmation(fichierTableau, nomCible, scanId);
+    if (r === "skip") {
+      label.textContent = "";
+      res.innerHTML = `<div class="info-alerte">⏭️ Non envoyé : <strong>${nomCible}</strong> existe déjà sur le Drive et n'a pas été écrasé.</div>`;
+    } else {
+      label.textContent = "✅ Tableau envoyé";
+      res.innerHTML = `
+        <div class="info-succes">✅ <strong>${nomCible}</strong> envoyé dans <strong>${DOSSIER_DESTINATION}</strong>.</div>
+        <div style="margin-top:10px;padding:12px 14px;border-radius:8px;background:#FDE8E8;border:1px solid #f5c6c6;display:flex;align-items:flex-start;gap:10px;">
+          <span style="font-size:20px;line-height:1.2;">🗑️</span>
+          <div>
+            <div style="font-weight:700;font-size:14px;color:#7B1B1B;margin-bottom:4px;">Upload terminé — pensez à supprimer le tableau de l'iPad</div>
+            <div style="font-size:13px;color:#555;">Ouvrez l'app <strong>Fichiers</strong> → <em>Téléchargements</em> → appui long sur le fichier → Supprimer.</div>
+            <div style="font-size:12px;color:#888;margin-top:4px;">💡 Pensez à vider la corbeille de l'iPad (Fichiers › Récemment supprimés) et celle de Google Drive régulièrement, une fois par semaine.</div>
+          </div>
+        </div>`;
+    }
+    res.classList.remove("hidden");
+  } catch (e) {
+    label.textContent = "❌ Erreur : " + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function _resetTableauHtml() {
+  fichierTableau = null;
+  const inp = document.getElementById("inp-tableau-html");
+  if (inp) inp.value = "";
+  const info = document.getElementById("info-tableau-html");
+  if (info) info.className = "hidden";
+  const btn = document.getElementById("btn-upload-tableau");
+  if (btn) btn.disabled = true;
+  const label = document.getElementById("upload-tableau-label");
+  if (label) label.textContent = "";
+  const res = document.getElementById("upload-tableau-resultats");
+  if (res) { res.innerHTML = ""; res.classList.add("hidden"); }
+}
+
+// ── Afficher liste de fichiers avec toggle coche/décoche ──────────────────────
+function _afficherListeFichiers(listeId, selectionnes, autres, actionsId, type) {
+  const liste   = document.getElementById(listeId);
+  const actions = document.getElementById(actionsId);
+  liste.innerHTML = "";
+
+  const refTab = type === "photo" ? fichiersPhotos : fichiersPdfs;
+  const total  = selectionnes.length + autres.length;
+  const icone  = type === "photo" ? "📷" : "📄";
+
+  if (total === 0) return;
+
+  // Bandeau
+  const info = document.createElement("div");
+  info.style.cssText = "background:#eef3ff;border-radius:10px;padding:10px 14px;font-size:13px;color:var(--bleu);margin-bottom:10px;line-height:1.5;";
+  info.innerHTML = `${icone} <strong>${selectionnes.length}</strong> fichier(s) sélectionné(s) sur ${total} · Tap pour cocher/décocher`;
+  liste.appendChild(info);
+
+  function creerItem(f, coche) {
+    const taille = Math.round(f.size / 1024) + " Ko";
+    const item   = document.createElement("div");
+    item.style.cssText = `display:flex;align-items:center;gap:10px;padding:10px 12px;
+      border-radius:10px;border:1.5px solid ${coche ? 'var(--vert)' : 'var(--gris2)'};
+      background:${coche ? '#f0fff4' : 'white'};margin-bottom:6px;
+      opacity:${coche ? '1' : '0.5'};cursor:pointer;transition:all .15s;`;
+
+    const info2  = type === "pdf" ? classerFichier(f.name) : null;
+    const renomme = info2 ? nouveauNom(f.name, info2.type) : null;
+
+    const render = (estCoche) => {
+      item.innerHTML = `
+        <div style="width:26px;height:26px;border-radius:6px;border:2px solid ${estCoche ? 'var(--vert)' : '#ccc'};
+             background:${estCoche ? 'var(--vert)' : 'white'};display:flex;align-items:center;
+             justify-content:center;font-size:14px;color:white;flex-shrink:0;">${estCoche ? '✓' : ''}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:13px;font-weight:700;color:${estCoche ? 'var(--text)' : '#aaa'};word-break:break-all;">${f.name}</div>
+          ${renomme ? `<div style="font-size:12px;font-weight:700;color:${estCoche ? 'var(--vert)' : '#aaa'};margin-top:2px;">→ ${renomme}</div>` : ""}
+          <div style="font-size:11px;color:#aaa;margin-top:2px;">${taille}</div>
+        </div>
+        ${info2 ? `<span class="type-badge ${info2.badge}" style="flex-shrink:0;align-self:flex-start;">${info2.label}</span>` : ""}`;
+    };
+    render(coche);
+
+    item.addEventListener("click", () => {
+      const idx = refTab.indexOf(f);
+      if (idx >= 0) {
+        refTab.splice(idx, 1);
+        item.style.opacity = "0.5";
+        item.style.borderColor = "var(--gris2)";
+        item.style.background = "white";
+        render(false);
+      } else {
+        refTab.push(f);
+        item.style.opacity = "1";
+        item.style.borderColor = "var(--vert)";
+        item.style.background = "#f0fff4";
+        render(true);
+      }
+      actions.querySelector("button").disabled = refTab.length === 0;
+    });
+    return item;
+  }
+
+  selectionnes.forEach(f => liste.appendChild(creerItem(f, true)));
+  if (autres.length) {
+    const sep = document.createElement("div");
+    sep.style.cssText = "font-size:11px;font-weight:700;text-transform:uppercase;color:#bbb;margin:10px 0 4px;";
+    sep.textContent = `Non sélectionnés — ${autres.length} (tap pour ajouter)`;
+    liste.appendChild(sep);
+    autres.forEach(f => liste.appendChild(creerItem(f, false)));
+  }
+
+  actions.querySelector("button").disabled = selectionnes.length === 0;
+}
+
+// Formate la plage de dates pour les messages d'alerte
+function _plageTexte() {
+  if (!_contenuRef) return "l'intervention";
+  let debut = "", fin = "";
+  for (const l of _contenuRef.split("\n")) {
+    if (l.startsWith("DEBUT:")) debut = l.replace("DEBUT:", "").trim();
+    if (l.startsWith("FIN:"))   fin   = l.replace("FIN:", "").trim();
+  }
+  return debut ? `${debut}${fin ? " → " + fin : ""}` : "l'intervention";
+}
+
+</script>
+</body>
+</html>
