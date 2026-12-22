@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>A2GEO — Créateur de dossiers</title>
+<style>
+  :root {
+    --bleu:#003399; --bleu2:#0055CC; --vert:#1a7a1a;
+    --rouge:#cc2200; --orange:#cc6600;
+    --gris:#f2f4f8; --gris2:#dde2ec; --text:#1a1a2e; --r:14px;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body { font-family:-apple-system,"Segoe UI",sans-serif; background:var(--gris);
+         color:var(--text); min-height:100vh; padding-bottom:50px; }
+
+  header { background:var(--bleu); color:white; padding:18px 20px 14px;
+           display:flex; align-items:center; gap:12px; }
+  header h1 { font-size:20px; font-weight:700; }
+  header p  { font-size:12px; opacity:.7; margin-top:2px; }
+
+  .card { background:white; border-radius:var(--r); margin:14px; padding:20px;
+          box-shadow:0 2px 10px rgba(0,0,0,.09); }
+  .card h2 { font-size:15px; font-weight:700; color:var(--bleu); margin-bottom:14px; }
+
+  /* ── Étapes config ── */
+  .step { display:flex; gap:12px; align-items:flex-start; padding:10px 0;
+          border-bottom:1px solid var(--gris2); }
+  .step:last-child { border-bottom:none; }
+  .step-num { width:28px; height:28px; border-radius:50%; background:var(--bleu2);
+              color:white; font-weight:800; font-size:13px; flex-shrink:0;
+              display:flex; align-items:center; justify-content:center; }
+  .step-txt { font-size:14px; line-height:1.6; }
+  .step-txt code { background:#eef3ff; color:var(--bleu2); border-radius:5px;
+                   padding:1px 6px; font-size:13px; font-family:monospace; font-weight:700; }
+
+  /* ── Saisie ── */
+  .saisie-row { display:flex; align-items:stretch; gap:0; margin-bottom:10px; }
+  .prefixe { font-size:22px; font-weight:800; color:var(--bleu2);
+             background:var(--gris); border:2px solid var(--gris2);
+             border-right:none; border-radius:10px 0 0 10px;
+             padding:12px 12px 12px 16px; white-space:nowrap; line-height:1;
+             display:flex; align-items:center; }
+  #inp-num { width:120px; font-size:28px; font-weight:900; color:var(--bleu2);
+             border:2px solid var(--gris2); border-left:none;
+             border-radius:0 10px 10px 0; padding:10px 12px;
+             text-align:center; outline:none; letter-spacing:3px;
+             -webkit-appearance:none; background:white; }
+  #inp-num:focus { border-color:var(--bleu2); }
+  #apercu { font-size:13px; color:#888; min-height:20px; }
+  #apercu strong { color:var(--bleu2); }
+
+  /* ── Boutons ── */
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px;
+         border:none; border-radius:10px; padding:14px 18px;
+         font-size:16px; font-weight:700; cursor:pointer; width:100%;
+         transition:opacity .15s, transform .1s; -webkit-appearance:none; }
+  .btn:active { opacity:.8; transform:scale(.97); }
+  .btn-primary   { background:var(--bleu2); color:white; }
+  .btn-success   { background:var(--vert);  color:white; }
+  .btn-secondary { background:var(--gris2); color:var(--text); font-weight:600; }
+  .btn:disabled  { opacity:.4; cursor:not-allowed; transform:none; }
+
+  /* ── Liste dossiers à créer ── */
+  .dossier-item { display:flex; align-items:center; gap:10px; padding:12px 14px;
+                  border-radius:10px; background:var(--gris);
+                  border:1.5px solid var(--gris2); margin-bottom:8px; }
+  .dossier-item.fait { background:#f0fff4; border-color:var(--vert); }
+  .dossier-item.fait .nom-doss { color:#888; text-decoration:line-through; }
+  .nom-doss { flex:1; font-size:15px; font-weight:700; color:var(--bleu2); }
+  .btn-creer-un { border:none; border-radius:8px; padding:10px 16px;
+                  font-size:14px; font-weight:700; cursor:pointer; white-space:nowrap;
+                  background:var(--bleu2); color:white; -webkit-appearance:none; }
+  .btn-creer-un.fait { background:#d4f4d4; color:var(--vert); cursor:default; }
+  .btn-sup { width:34px; height:34px; border-radius:8px; border:none;
+             background:#fde8e8; color:var(--rouge); font-size:16px;
+             cursor:pointer; display:flex; align-items:center; justify-content:center;
+             flex-shrink:0; }
+  .liste-vide { text-align:center; color:#aaa; font-size:14px; padding:16px 0; }
+
+  /* ── Info box ── */
+  .info-box { border-radius:10px; padding:12px 14px; font-size:13px;
+              line-height:1.6; margin-bottom:14px; }
+  .info-bleu   { background:#eef3ff; color:var(--bleu); }
+  .info-vert   { background:#f0fff4; color:var(--vert); }
+  .info-orange { background:#fff3e0; color:#7a4e00; }
+
+  /* ── Accordéon config ── */
+  .accord-header { display:flex; align-items:center; justify-content:space-between;
+                   cursor:pointer; user-select:none; }
+  .accord-chevron { font-size:18px; transition:transform .2s; }
+  .accord-chevron.ouvert { transform:rotate(180deg); }
+  .accord-body { overflow:hidden; transition:max-height .3s ease; max-height:0; }
+  .accord-body.ouvert { max-height:600px; }
+
+  .hidden { display:none !important; }
+  .mt10 { margin-top:10px; }
+  .mt14 { margin-top:14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div style="font-size:28px;">📁</div>
+  <div>
+    <h1>Créateur de dossiers A2GEO</h1>
+    <p>Crée les dossiers affaire dans Sur mon iPad › A2GEO</p>
+  </div>
+</header>
+
+<!-- ══ Config Raccourci (accordéon) ══ -->
+<div class="card">
+  <div class="accord-header" onclick="toggleConfig()">
+    <h2 style="margin:0;">⚙️ Installation du Raccourci <span style="font-size:11px;font-weight:400;color:#888;">(une seule fois)</span></h2>
+    <span class="accord-chevron" id="chevron-config">▼</span>
+  </div>
+  <div class="accord-body" id="corps-config">
+    <div style="margin-top:14px;">
+      <div class="info-box info-orange">
+        ⚠️ À faire <strong>une seule fois</strong> sur l'iPad. Ensuite la création de dossier se fait en <strong>1 tap</strong>.
+      </div>
+
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-txt">Ouvrir l'app <strong>Raccourcis</strong> sur l'iPad</div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-txt">Appuyer sur <strong>+</strong> en haut à droite pour créer un nouveau raccourci</div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-txt">Appuyer sur <strong>Ajouter une action</strong> → chercher <code>Créer un dossier</code> → le sélectionner</div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-txt">Dans l'action, appuyer sur le champ <strong>Avec le nom</strong> → choisir <strong>Entrée du raccourci</strong></div>
+      </div>
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-txt">Appuyer sur le champ <strong>Emplacement</strong> → naviguer vers <code>Sur mon iPad › A2GEO</code></div>
+      </div>
+      <div class="step">
+        <div class="step-num">6</div>
+        <div class="step-txt">Appuyer sur le nom du raccourci en haut → le renommer exactement <code>A2GEO Dossier</code></div>
+      </div>
+      <div class="step">
+        <div class="step-num">7</div>
+        <div class="step-txt">Appuyer <strong>Terminé</strong> ✅ — le raccourci est prêt</div>
+      </div>
+
+      <button class="btn btn-success mt14" onclick="marquerConfigFait()">
+        ✅&nbsp; Raccourci installé — masquer ce guide
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Saisie ══ -->
+<div class="card">
+  <h2>➕ Ajouter un dossier à créer</h2>
+  <div class="saisie-row">
+    <div class="prefixe" id="prefixe-annee">2026_</div>
+    <input type="tel" id="inp-num" placeholder="099" maxlength="3"
+           inputmode="numeric" autocomplete="off"
+           oninput="onSaisie()" onkeydown="if(event.key==='Enter'||event.key==='Go')ajouterDossier()">
+  </div>
+  <p id="apercu" class="mt10">Tapez le numéro d'affaire (3 chiffres)</p>
+  <button class="btn btn-primary mt14" id="btn-ajouter" onclick="ajouterDossier()" disabled>
+    ➕&nbsp; Ajouter à la liste
+  </button>
+</div>
+
+<!-- ══ Liste ══ -->
+<div class="card" id="carte-liste">
+  <h2>📋 Dossiers à créer</h2>
+
+  <div class="info-box info-bleu" id="info-raccourci">
+    Appuyez sur <strong>Créer ▶</strong> pour chaque dossier. L'app Raccourcis s'ouvre,
+    crée le dossier dans <strong>A2GEO</strong>, puis revenez ici pour le suivant.
+  </div>
+
+  <div id="liste-dossiers">
+    <div class="liste-vide" id="liste-vide">Aucun dossier ajouté</div>
+  </div>
+
+  <div id="zone-tout" class="hidden mt10">
+    <hr style="border:none;border-top:1px solid var(--gris2);margin:10px 0 14px;">
+    <div id="resume-tout" style="font-size:13px;color:#555;margin-bottom:10px;"></div>
+    <button class="btn btn-secondary" onclick="reinitialiser()">
+      🔄&nbsp; Tout effacer
+    </button>
+  </div>
+</div>
+
+<script>
+const annee = new Date().getFullYear();
+document.getElementById("prefixe-annee").textContent = annee + "_";
+
+// ── Persistance config ────────────────────────────────────────────────────────
+const configFait = (() => { try { return localStorage.getItem("a2geo_raccourci_ok") === "1"; } catch(e) { return false; } })();
+if (configFait) {
+  // Accordéon fermé par défaut si déjà configuré
+} else {
+  // Ouvrir l'accordéon au premier lancement
+  document.getElementById("corps-config").classList.add("ouvert");
+  document.getElementById("chevron-config").classList.add("ouvert");
+}
+
+function toggleConfig() {
+  const corps   = document.getElementById("corps-config");
+  const chevron = document.getElementById("chevron-config");
+  const ouvert  = corps.classList.toggle("ouvert");
+  chevron.classList.toggle("ouvert", ouvert);
+}
+
+function marquerConfigFait() {
+  try { localStorage.setItem("a2geo_raccourci_ok", "1"); } catch(e) {}
+  document.getElementById("corps-config").classList.remove("ouvert");
+  document.getElementById("chevron-config").classList.remove("ouvert");
+}
+
+// ── Saisie ────────────────────────────────────────────────────────────────────
+let dossiers = []; // [{nom, fait}]
+
+function onSaisie() {
+  const v = document.getElementById("inp-num").value.replace(/\D/g,"");
+  document.getElementById("inp-num").value = v;
+  const ok  = /^\d{3}$/.test(v);
+  const nom = ok ? `${annee}_${v}` : "";
+  document.getElementById("apercu").innerHTML = ok
+    ? `📁 <strong>A2GEO › ${nom}</strong>`
+    : "Tapez le numéro d'affaire (3 chiffres)";
+  document.getElementById("btn-ajouter").disabled = !ok;
+}
+
+function ajouterDossier() {
+  const v = document.getElementById("inp-num").value.replace(/\D/g,"");
+  if (!/^\d{3}$/.test(v)) return;
+  const nom = `${annee}_${v}`;
+  if (dossiers.find(d => d.nom === nom)) {
+    document.getElementById("apercu").innerHTML = `⚠️ <strong>${nom}</strong> déjà dans la liste`;
+    return;
+  }
+  dossiers.push({ nom, fait: false });
+  document.getElementById("inp-num").value = "";
+  document.getElementById("apercu").textContent = "Tapez le numéro d'affaire (3 chiffres)";
+  document.getElementById("btn-ajouter").disabled = true;
+  renderListe();
+  document.getElementById("inp-num").focus();
+}
+
+// ── Créer un dossier via Raccourci iOS ────────────────────────────────────────
+function creerDossier(nom) {
+  // Déclenche le raccourci "A2GEO Dossier" avec le nom comme entrée
+  window.location.href = `shortcuts://run-shortcut?name=A2GEO%20Dossier&input=text&text=${encodeURIComponent(nom)}`;
+  // Marquer comme fait après un court délai (l'utilisateur revient sur la page)
+  setTimeout(() => marquerFait(nom), 2500);
+}
+
+function marquerFait(nom) {
+  const d = dossiers.find(d => d.nom === nom);
+  if (d) { d.fait = true; renderListe(); }
+}
+
+function supprimerDossier(nom) {
+  dossiers = dossiers.filter(d => d.nom !== nom);
+  renderListe();
+}
+
+// ── Rendu liste ───────────────────────────────────────────────────────────────
+function renderListe() {
+  const liste   = document.getElementById("liste-dossiers");
+  const vide    = document.getElementById("liste-vide");
+  const zoneTout = document.getElementById("zone-tout");
+  const resume  = document.getElementById("resume-tout");
+
+  Array.from(liste.children).forEach(c => { if (c.id !== "liste-vide") c.remove(); });
+
+  if (!dossiers.length) {
+    vide.classList.remove("hidden");
+    zoneTout.classList.add("hidden");
+    return;
+  }
+  vide.classList.add("hidden");
+  zoneTout.classList.remove("hidden");
+
+  const nbFait = dossiers.filter(d => d.fait).length;
+  resume.textContent = nbFait === dossiers.length
+    ? `✅ Tous les dossiers créés (${nbFait}/${dossiers.length})`
+    : `${nbFait}/${dossiers.length} créé${nbFait > 1 ? "s" : ""}`;
+
+  dossiers.forEach(({ nom, fait }) => {
+    const item = document.createElement("div");
+    item.className = "dossier-item" + (fait ? " fait" : "");
+    item.innerHTML = `
+      <span style="font-size:20px;">${fait ? "✅" : "📁"}</span>
+      <div class="nom-doss">A2GEO › ${nom}</div>
+      ${!fait ? `<button class="btn-creer-un" onclick="creerDossier('${nom}')">Créer ▶</button>` : ""}
+      ${fait  ? `<span style="font-size:13px;color:var(--vert);font-weight:700;">Créé ✓</span>` : ""}
+      ${!fait ? `<button class="btn-sup" onclick="supprimerDossier('${nom}')">✕</button>` : ""}`;
+    liste.insertBefore(item, document.getElementById("zone-tout") ? null : undefined);
+    liste.appendChild(item);
+  });
+}
+
+function reinitialiser() {
+  dossiers = [];
+  renderListe();
+}
+</script>
+</body>
+</html>
