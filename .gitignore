@@ -1,2 +1,4 @@
 __pycache__/
 *.local.json
+# Tableaux de bornage generes : donnees personnelles, jamais sur GitHub
+*_interactif.html
